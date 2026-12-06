@@ -234,3 +234,19 @@ def test_mover_rejeita_colecao_inexistente_slug_ruim_e_nao_admin(app_mod, client
     assert content.get_devotional(slug)["colecao_id"] is None
     assert client.post("/admin/devocional/nao-existe/colecao", data={"colecao_id": ""}).status_code == 404
     assert client.post("/admin/devocional/..%2Fx/colecao", data={"colecao_id": ""}).status_code == 404
+
+
+def test_colecao_vazia_pode_ser_excluida_e_a_com_devocional_nao(app_mod, client):
+    from app import content
+    entrar(client)
+    client.post("/admin/colecoes", data={"nome": "Vazia"})
+    client.post("/admin/colecoes", data={"nome": "Cheia"})
+    with app_mod.db.session() as conn:
+        ids = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM collections")}
+    client.post("/admin/devocional/2026-11-22-teste/colecao", data={"colecao_id": str(ids["Cheia"])})
+    assert "vazia, pode excluir" in client.get("/admin/colecoes").text
+    assert "tem devocionais" in mensagem(client, client.post(f"/admin/colecoes/{ids['Cheia']}/excluir")).lower()
+    assert "excluída" in mensagem(client, client.post(f"/admin/colecoes/{ids['Vazia']}/excluir"))
+    with app_mod.db.session() as conn:
+        nomes = [r["name"] for r in conn.execute("SELECT name FROM collections")]
+    assert nomes == ["Cheia"]
