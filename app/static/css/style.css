@@ -160,6 +160,9 @@ a:hover { color: var(--indigo-dark); }
   background: var(--indigo); color: #fff;
   display: flex; align-items: center; justify-content: center;
 }
+.passo-icone.feita { background: var(--indigo); color: #fff; }
+.marca-feito { width: 28px; height: 28px; border-radius: 14px; background: var(--indigo); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.marca-feito svg { width: 16px; height: 16px; }
 .passo.pendente .passo-icone { background: var(--indigo-tint); color: var(--indigo); }
 .passo.proximo .passo-icone { background: var(--indigo-dark); }
 .passo-texto { flex: 1; display: flex; flex-direction: column; gap: 2px; }
