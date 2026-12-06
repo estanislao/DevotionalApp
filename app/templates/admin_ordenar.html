@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Ordenar{% endblock %}
+{% block content %}
+<div class="main" style="padding-top:28px">
+  <div class="topbar" style="padding:0">
+    <a href="/admin/colecoes" class="icon-btn" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <h1 style="margin:0; font-size:22px; font-weight:700">Ordenar</h1>
+    <span style="width:44px"></span>
+  </div>
+  <p style="margin:0; font-size:14px; color:var(--text-soft); line-height:1.5"><strong>{{ colecao['name'] }}</strong>: é assim que a família vê a lista. A devocional de baixo é a Parte 1. Uma devocional nova entra no topo.</p>
+  <div class="lista-anteriores">
+    {% for d in devs %}
+    <div class="item-anterior">
+      <span><span class="titulo">{{ d['titulo'] }}</span><br><span class="meta">Parte {{ devs | length - loop.index0 }} · {{ d['data'] }}</span></span>
+      <form method="post" action="/admin/colecoes/{{ colecao['id'] }}/ordenar" class="ordem-botoes">
+        <input type="hidden" name="slug" value="{{ d['slug'] }}">
+        <button type="submit" name="direcao" value="subir" class="btn-secondary" aria-label="Subir {{ d['titulo'] }}"{% if loop.first %} disabled{% endif %}>▲</button>
+        <button type="submit" name="direcao" value="descer" class="btn-secondary" aria-label="Descer {{ d['titulo'] }}"{% if loop.last %} disabled{% endif %}>▼</button>
+      </form>
+    </div>
+    {% else %}
+    <p style="color:var(--text-soft); font-size:14px">Nenhuma devocional nesta coleção.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

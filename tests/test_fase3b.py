@@ -250,3 +250,65 @@ def test_colecao_vazia_pode_ser_excluida_e_a_com_devocional_nao(app_mod, client)
     with app_mod.db.session() as conn:
         nomes = [r["name"] for r in conn.execute("SELECT name FROM collections")]
     assert nomes == ["Cheia"]
+
+
+# ---------- Admin: ordem das devocionais na coleção ----------
+def _tres_na_colecao(app_mod, client):
+    import json
+    from app import content
+    entrar(client)
+    client.post("/admin/colecoes", data={"nome": "Série"})
+    with app_mod.db.session() as conn:
+        cid = conn.execute("SELECT id FROM collections").fetchone()["id"]
+    base = content.DEVOCIONAIS_DIR / "2026-11-22-teste"
+    for slug, data in (("2026-11-23-b", "2026-11-23"), ("2026-11-24-c", "2026-11-24")):
+        pasta = content.DEVOCIONAIS_DIR / slug
+        pasta.mkdir()
+        (pasta / "meta.json").write_text(json.dumps({"titulo": slug, "data": data, "colecao_id": None}), encoding="utf-8")
+    for slug in ("2026-11-22-teste", "2026-11-23-b", "2026-11-24-c"):
+        client.post(f"/admin/devocional/{slug}/colecao", data={"colecao_id": str(cid)})
+    return cid
+
+
+def test_ordem_padrao_e_reordenar_com_setas(app_mod, client):
+    cid = _tres_na_colecao(app_mod, client)
+    ordem = lambda: [d["slug"] for d in _devs(app_mod, cid)]
+    assert ordem() == ["2026-11-24-c", "2026-11-23-b", "2026-11-22-teste"]       # mais recente primeiro
+    assert "Parte 3" in client.get(f"/admin/colecoes/{cid}/ordenar").text
+
+    r = client.post(f"/admin/colecoes/{cid}/ordenar", data={"slug": "2026-11-22-teste", "direcao": "subir"})
+    assert r.headers["location"] == f"/admin/colecoes/{cid}/ordenar"
+    assert ordem() == ["2026-11-24-c", "2026-11-22-teste", "2026-11-23-b"]
+    client.post(f"/admin/colecoes/{cid}/ordenar", data={"slug": "2026-11-24-c", "direcao": "descer"})
+    assert ordem() == ["2026-11-22-teste", "2026-11-24-c", "2026-11-23-b"]
+    # os limites não mudam nada
+    client.post(f"/admin/colecoes/{cid}/ordenar", data={"slug": "2026-11-22-teste", "direcao": "subir"})
+    assert ordem() == ["2026-11-22-teste", "2026-11-24-c", "2026-11-23-b"]
+
+    # a família vê a ordem escolhida, e o "Parte i de N" acompanha (de baixo para cima)
+    html = client.get(f"/colecao/{cid}").text
+    assert html.index("2026-11-22-teste") < html.index("2026-11-24-c") < html.index("2026-11-23-b")
+    assert "Parte 3 de 3" in client.get("/d/2026-11-22-teste").text
+
+    # devocional nova (sem posição) entra no topo
+    import json
+    from app import content
+    pasta = content.DEVOCIONAIS_DIR / "2026-11-25-d"
+    pasta.mkdir()
+    (pasta / "meta.json").write_text(json.dumps({"titulo": "d", "data": "2026-11-25", "colecao_id": cid}), encoding="utf-8")
+    assert ordem()[0] == "2026-11-25-d"
+
+
+def test_ordenar_exige_admin_e_valida(app_mod, client):
+    cid = _tres_na_colecao(app_mod, client)
+    assert client.post(f"/admin/colecoes/{cid}/ordenar", data={"slug": "x", "direcao": "cima"}).status_code == 400
+    assert client.post(f"/admin/colecoes/{cid}/ordenar", data={"slug": "nao-existe", "direcao": "subir"}).status_code == 404
+    assert client.get("/admin/colecoes/999/ordenar").status_code == 404
+    anonimo = novo_cliente(app_mod)
+    assert anonimo.get(f"/admin/colecoes/{cid}/ordenar").status_code in (303, 401, 403)
+    assert anonimo.post(f"/admin/colecoes/{cid}/ordenar", data={"slug": "a", "direcao": "subir"}).status_code in (303, 401, 403)
+
+
+def _devs(app_mod, cid):
+    with app_mod.db.session() as conn:
+        return app_mod.devs_da_colecao(conn, cid)

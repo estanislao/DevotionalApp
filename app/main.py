@@ -262,6 +262,17 @@ def colecoes_por_id(conn) -> dict[int, dict]:
     return {r["id"]: dict(r) for r in conn.execute("SELECT * FROM collections ORDER BY name").fetchall()}
 
 
+def devs_da_colecao(conn, colecao_id: int) -> list[dict]:
+    """Devocionais da coleção na ordem de exibição: a que o admin definiu; as sem posição (recém-publicadas)
+    vêm antes, da mais recente para a mais antiga, que é a ordem padrão."""
+    pos = {r["devotional_slug"]: r["posicao"] for r in conn.execute(
+        "SELECT devotional_slug, posicao FROM colecao_ordem WHERE collection_id=?", (colecao_id,)).fetchall()}
+    devs = content.list_by_collection(colecao_id)   # já vem da mais recente para a mais antiga
+    novas = [d for d in devs if d["slug"] not in pos]
+    antigas = sorted((d for d in devs if d["slug"] in pos), key=lambda d: pos[d["slug"]])
+    return novas + antigas
+
+
 def anexar_colecao(devs: list[dict], mapa: dict[int, dict]) -> list[dict]:
     for d in devs:
         c = mapa.get(d.get("colecao_id"))
@@ -572,8 +583,12 @@ def home(request: Request):
         abertas = [d for d in devotionals if d["situacao"] != "concluida"]
         destaque = abertas[0] if abertas else (devotionals[0] if devotionals else None)
         todas_concluidas = bool(devotionals) and not abertas
-        a_seguir = [d for d in abertas[1:] if destaque and d.get("colecao_id") is not None
-                    and d.get("colecao_id") == destaque.get("colecao_id")][:3]
+        a_seguir = []
+        if destaque and destaque.get("colecao_id") is not None:
+            ordem = {d["slug"]: i for i, d in enumerate(devs_da_colecao(conn, destaque["colecao_id"]))}
+            a_seguir = sorted((d for d in abertas if d["slug"] != destaque["slug"]
+                               and d.get("colecao_id") == destaque["colecao_id"]),
+                              key=lambda d: ordem.get(d["slug"], 0))[:3]
         ultimas = devotionals[:10]
         resumo = {}
         for d in devotionals:
@@ -646,7 +661,7 @@ def ver_colecao(request: Request, colecao_id: int):
         col = conn.execute("SELECT * FROM collections WHERE id=?", (colecao_id,)).fetchone()
         if not col:
             raise HTTPException(404, "Coleção não encontrada.")
-        devs = content.list_by_collection(colecao_id)
+        devs = devs_da_colecao(conn, colecao_id)
         feitos = {}
         for d in devs:
             feitos[d["slug"]] = content.atividades_feitas(progress_for(conn, member["id"], d["slug"]))
@@ -661,14 +676,14 @@ def ver_colecao(request: Request, colecao_id: int):
 def devocional_trilha(request: Request, slug: str):
     member = auth.require_member(request)
     devo = devo_ou_404(slug)
+    parte = None
     with db.session() as conn:
         feitos = progress_for(conn, member["id"], slug)
         anexar_colecao([devo], colecoes_por_id(conn))
-    parte = None
-    if devo.get("colecao_id") is not None:   # "Parte 2 de 5": a ordem é a da publicação, a mais antiga primeiro
-        irmas = [d["slug"] for d in reversed(content.list_by_collection(devo["colecao_id"]))]
-        if slug in irmas:
-            parte = (irmas.index(slug) + 1, len(irmas))
+        if devo.get("colecao_id") is not None:   # "Parte 2 de 5": a lista da coleção lida de baixo para cima
+            irmas = [d["slug"] for d in devs_da_colecao(conn, devo["colecao_id"])]
+            if slug in irmas:
+                parte = (len(irmas) - irmas.index(slug), len(irmas))
     return templates.TemplateResponse(request, "devocional.html", {"devo": devo, "parte": parte, "feitos": feitos, "steps": content.STEPS,
     })
 
@@ -1151,6 +1166,43 @@ def admin_colecao_editar(request: Request, colecao_id: int, nome: str = Form(...
     return _volta_colecoes("ok", f"Coleção '{nome}' atualizada.")
 
 
+def _colecao_ou_404(conn, colecao_id: int):
+    col = conn.execute("SELECT * FROM collections WHERE id=?", (colecao_id,)).fetchone()
+    if not col:
+        raise HTTPException(404, "Coleção não encontrada.")
+    return col
+
+
+@app.get("/admin/colecoes/{colecao_id}/ordenar", response_class=HTMLResponse)
+def admin_colecao_ordenar(request: Request, colecao_id: int):
+    auth.require_admin(request)
+    with db.session() as conn:
+        col = _colecao_ou_404(conn, colecao_id)
+        devs = devs_da_colecao(conn, colecao_id)
+    return pagina(request, "admin_ordenar.html", {"colecao": dict(col), "devs": devs})
+
+
+@app.post("/admin/colecoes/{colecao_id}/ordenar")
+def admin_colecao_mover_posicao(request: Request, colecao_id: int, slug: str = Form(...), direcao: str = Form(...)):
+    admin = auth.require_admin(request)
+    if direcao not in ("subir", "descer"):
+        raise HTTPException(400, "Direção inválida.")
+    with db.session() as conn:
+        col = _colecao_ou_404(conn, colecao_id)
+        slugs = [d["slug"] for d in devs_da_colecao(conn, colecao_id)]
+        if slug not in slugs:
+            raise HTTPException(404, "Devocional não está nessa coleção.")
+        i = slugs.index(slug)
+        j = i - 1 if direcao == "subir" else i + 1
+        if 0 <= j < len(slugs):
+            slugs[i], slugs[j] = slugs[j], slugs[i]
+            conn.execute("DELETE FROM colecao_ordem WHERE collection_id=?", (colecao_id,))
+            conn.executemany("INSERT INTO colecao_ordem (collection_id, devotional_slug, posicao) VALUES (?,?,?)",
+                             [(colecao_id, sl, n) for n, sl in enumerate(slugs)])
+            registrar_acao(conn, admin, "reordenou coleção", col["name"])
+    return RedirectResponse(f"/admin/colecoes/{colecao_id}/ordenar", status_code=303)
+
+
 @app.post("/admin/colecoes/{colecao_id}/excluir")
 def admin_colecao_excluir(request: Request, colecao_id: int):
     admin = auth.require_admin(request)
@@ -1161,6 +1213,7 @@ def admin_colecao_excluir(request: Request, colecao_id: int):
         if not row:
             raise HTTPException(404, "Coleção não encontrada.")
         conn.execute("DELETE FROM collections WHERE id=?", (colecao_id,))
+        conn.execute("DELETE FROM colecao_ordem WHERE collection_id=?", (colecao_id,))
         registrar_acao(conn, admin, "excluiu coleção", row["name"])
     return _volta_colecoes("ok", f"Coleção '{row['name']}' excluída.")
 

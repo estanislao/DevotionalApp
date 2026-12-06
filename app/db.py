@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS collections (
     created_at TEXT NOT NULL
 );
 
+-- Ordem escolhida pelo admin dentro de uma coleção (0 = primeira da lista). Sem linha = ordem padrão (mais recente primeiro).
+CREATE TABLE IF NOT EXISTS colecao_ordem (
+    collection_id INTEGER NOT NULL,
+    devotional_slug TEXT NOT NULL,
+    posicao INTEGER NOT NULL,
+    PRIMARY KEY (collection_id, devotional_slug)
+);
+
 CREATE TABLE IF NOT EXISTS progress (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     member_id INTEGER NOT NULL,

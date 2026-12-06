@@ -23,7 +23,7 @@
   <form method="post" action="/admin/colecoes/{{ c['id'] }}/editar" class="cartao">
     <div class="campo"><label for="nome-{{ c['id'] }}">Nome</label><input id="nome-{{ c['id'] }}" name="nome" type="text" value="{{ c['name'] }}" required maxlength="80"></div>
     <div class="campo"><label for="desc-{{ c['id'] }}">Descrição</label><textarea id="desc-{{ c['id'] }}" name="descricao" class="nota" style="height:80px; font-family:inherit; font-size:15px" maxlength="500">{{ c['description'] }}</textarea></div>
-    <span style="font-size:13px; color:var(--text-soft)">{{ c['total'] }} devocion{{ 'al' if c['total'] == 1 else 'ais' }} · <a href="/colecao/{{ c['id'] }}">ver como membro</a>{% if c['total'] %} · para excluir, mova as devocionais para outra coleção{% else %} · vazia, pode excluir{% endif %}</span>
+    <span style="font-size:13px; color:var(--text-soft)">{{ c['total'] }} devocion{{ 'al' if c['total'] == 1 else 'ais' }} · <a href="/colecao/{{ c['id'] }}">ver como membro</a>{% if c['total'] > 1 %} · <a href="/admin/colecoes/{{ c['id'] }}/ordenar">ordenar</a>{% endif %}{% if c['total'] %} · para excluir, mova as devocionais para outra coleção{% else %} · vazia, pode excluir{% endif %}</span>
     <div class="acoes">
       <button type="submit" class="btn-secondary" style="flex:1">Salvar</button>
       <button type="submit" class="btn-danger" formaction="/admin/colecoes/{{ c['id'] }}/excluir" {% if c['total'] %}disabled title="Tem devocionais"{% else %}data-confirm="Excluir a coleção {{ c['name'] }}?"{% endif %}>Excluir</button>
