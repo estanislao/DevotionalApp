@@ -350,6 +350,7 @@ audio.player-nativo { width: 100%; }
   background: var(--indigo-tint); color: var(--indigo); display: flex; align-items: center; justify-content: center;
 }
 .atividade-num.feita { background: var(--indigo); color: #fff; }
+.bloco-conteudo { border: 2px solid #A9AEDA; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .formatos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .formato {
   background: var(--card); border-radius: 16px; padding: 14px 10px; min-height: 76px;

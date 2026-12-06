@@ -20,6 +20,7 @@
   {% endif %}
 
   <div class="trilha">
+    <section class="bloco-conteudo" aria-label="Conteúdo">
     <div class="atividade-titulo">
       <span class="atividade-num {{ 'feita' if conteudo_feito else '' }}">{% if conteudo_feito %}{{ check }}{% else %}1{% endif %}</span>
       <span><strong>Conteúdo</strong><br><span class="passo-sub">{{ 'Concluído · os outros formatos continuam disponíveis' if conteudo_feito else 'Escolha um formato. Basta um para concluir.' }}</span></span>
@@ -33,6 +34,7 @@
       </a>
       {% endfor %}
     </div>
+    </section>
 
     {% set quiz_proximo = conteudo_feito and not quiz_feito %}
     <a href="/d/{{ devo['slug'] }}/quiz" class="passo {{ 'proximo' if quiz_proximo else ('' if quiz_feito else 'pendente') }}">
