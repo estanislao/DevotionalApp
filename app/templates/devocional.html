@@ -8,16 +8,15 @@
 <div class="main" style="padding-top:28px">
   <div class="topbar" style="padding:0">
     <a href="{{ '/colecao/' ~ devo['colecao_id'] if devo.get('colecao_nome') else '/' }}" class="icon-btn" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
-    <a href="/" class="icon-btn" aria-label="Início" title="Início"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg></a>
   </div>
   <div style="display:flex; flex-direction:column; gap:8px">
-    <span style="font-size:13px; font-weight:600; color:var(--indigo)">{% if devo.get('colecao_nome') %}{{ devo['colecao_nome'] }} · {% endif %}{{ devo['data'] }}</span>
+    <span style="font-size:13px; font-weight:600; color:var(--indigo)">{% if devo.get('colecao_nome') %}{{ devo['colecao_nome'] }}{% if parte %} · Parte {{ parte[0] }} de {{ parte[1] }}{% else %} · {{ devo['data'] }}{% endif %}{% else %}{{ devo['data'] }}{% endif %}</span>
     <h1 style="margin:0; font-size:28px; line-height:1.2; font-weight:700">{{ devo['titulo'] }}</h1>
     {% if devo.get('versiculo') %}<p class="verso" style="color:var(--text-soft)">{{ devo['versiculo'] }}</p>{% endif %}
   </div>
 
   {% if request.query_params.get('concluida') %}
-  <div class="explicacao"><span class="ok">Devocional concluída! 🙏</span><p style="margin:0; font-size:14px; color:var(--text-soft)">Tudo fica guardado — você pode revisitar quando quiser.</p></div>
+  <div class="explicacao"><span class="ok">Devocional concluída!</span><p style="margin:0; font-size:14px; color:var(--text-soft)">Tudo fica guardado — você pode revisitar quando quiser.</p></div>
   {% endif %}
 
   <div class="trilha">
@@ -25,11 +24,11 @@
       <span class="atividade-num {{ 'feita' if conteudo_feito else '' }}">{% if conteudo_feito %}{{ check }}{% else %}1{% endif %}</span>
       <span><strong>Conteúdo</strong><br><span class="passo-sub">{{ 'Concluído · os outros formatos continuam disponíveis' if conteudo_feito else 'Escolha um formato. Basta um para concluir.' }}</span></span>
     </div>
-    {% set formatos = [('slides', 'Slides', 'Ver a apresentação'), ('ouvir', 'Ouvir', 'Áudio da devocional'), ('ler', 'Ler', 'Texto completo')] %}
+    {% set formatos = [('slides', 'Slides', 'Apresentação'), ('ouvir', 'Ouvir', 'Áudio'), ('ler', 'Ler', 'Texto completo')] %}
     <div class="formatos">
       {% for chave, nome, sub in formatos %}
       <a href="/d/{{ devo['slug'] }}/{{ chave }}" class="formato {{ 'feito' if chave in feitos else '' }} {{ 'proximo' if (not conteudo_feito and loop.first) else '' }}">
-        <span class="formato-nome">{{ nome }}{% if chave in feitos %} ✓{% endif %}</span>
+        <span class="formato-nome">{{ nome }}{% if chave in feitos %}<svg role="img" aria-label="visto" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E3192" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px"><path d="M5 12l5 5 9-10"/></svg>{% endif %}</span>
         <span class="formato-sub">{{ sub }}</span>
       </a>
       {% endfor %}

@@ -664,7 +664,12 @@ def devocional_trilha(request: Request, slug: str):
     with db.session() as conn:
         feitos = progress_for(conn, member["id"], slug)
         anexar_colecao([devo], colecoes_por_id(conn))
-    return templates.TemplateResponse(request, "devocional.html", {"devo": devo, "feitos": feitos, "steps": content.STEPS,
+    parte = None
+    if devo.get("colecao_id") is not None:   # "Parte 2 de 5": a ordem é a da publicação, a mais antiga primeiro
+        irmas = [d["slug"] for d in reversed(content.list_by_collection(devo["colecao_id"]))]
+        if slug in irmas:
+            parte = (irmas.index(slug) + 1, len(irmas))
+    return templates.TemplateResponse(request, "devocional.html", {"devo": devo, "parte": parte, "feitos": feitos, "steps": content.STEPS,
     })
 
 
