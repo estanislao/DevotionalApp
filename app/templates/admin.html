@@ -15,7 +15,10 @@
 </div>
 
 <form method="post" action="/admin/publicar" enctype="multipart/form-data" class="main">
-  <h2 class="section-title">Nova devocional</h2>
+  <div style="display:flex; align-items:center; justify-content:space-between">
+    <h2 class="section-title" style="font-size:24px; color:var(--text)">Nova devocional</h2>
+    <span class="selo selo-suave" style="padding:6px 12px">Admin</span>
+  </div>
 
   {% if ok_msg %}
   <div class="explicacao"><span class="ok">{{ ok_msg }}</span></div>
@@ -43,14 +46,32 @@
 
   <div style="display:flex; flex-direction:column; gap:8px">
     <h2 style="margin:0; font-size:13px; font-weight:700">Arquivos</h2>
-    <div class="linha-arquivo"><span>Áudio (.m4a/.mp3)</span><input type="file" name="audio" accept="audio/*" required></div>
-    <div class="linha-arquivo"><span>Texto (.md)</span><input type="file" name="texto" accept=".md,.markdown,text/*" required></div>
-    <div class="linha-arquivo"><span>Apresentação (.pdf)</span><input type="file" name="apresentacao" accept="application/pdf" required></div>
-    <div class="linha-arquivo"><span>Quiz (.json)</span><input type="file" name="quiz" accept="application/json,.json" required></div>
-    <div class="linha-arquivo"><span>Lições (.md)</span><input type="file" name="licoes" accept=".md,.markdown,text/*" required></div>
+    <div class="linha-arquivo" data-arquivo data-tipo=".m4a ou .mp3">
+      <span class="arq-texto"><span class="arq-nome">Áudio</span><span class="arq-sub" data-sub>.m4a ou .mp3 · falta enviar</span></span>
+      <label class="arq-botao">Escolher<input type="file" name="audio" accept="audio/*" required class="arq-input"></label>
+    </div>
+    <div class="linha-arquivo" data-arquivo data-tipo=".md">
+      <span class="arq-texto"><span class="arq-nome">Texto</span><span class="arq-sub" data-sub>.md · falta enviar</span></span>
+      <label class="arq-botao">Escolher<input type="file" name="texto" accept=".md,.markdown,text/*" required class="arq-input"></label>
+    </div>
+    <div class="linha-arquivo" data-arquivo data-tipo=".pdf">
+      <span class="arq-texto"><span class="arq-nome">Apresentação</span><span class="arq-sub" data-sub>.pdf · falta enviar</span></span>
+      <label class="arq-botao">Escolher<input type="file" name="apresentacao" accept="application/pdf" required class="arq-input"></label>
+    </div>
+    <div class="linha-arquivo" data-arquivo data-tipo=".json">
+      <span class="arq-texto"><span class="arq-nome">Quiz</span><span class="arq-sub" data-sub>.json · falta enviar</span></span>
+      <label class="arq-botao">Escolher<input type="file" name="quiz" accept="application/json,.json" required class="arq-input"></label>
+    </div>
+    <div class="linha-arquivo" data-arquivo data-tipo=".md">
+      <span class="arq-texto"><span class="arq-nome">Lições práticas</span><span class="arq-sub" data-sub>.md · falta enviar</span></span>
+      <label class="arq-botao">Escolher<input type="file" name="licoes" accept=".md,.markdown,text/*" required class="arq-input"></label>
+    </div>
   </div>
 
-  <button type="submit" class="btn-primary">Publicar para a família</button>
+  <div style="display:flex; flex-direction:column; gap:8px">
+    <span id="arq-faltam" style="font-size:12px; color:var(--text-soft); text-align:center" aria-live="polite">Faltam 5 arquivos para publicar.</span>
+    <button type="submit" class="btn-primary">Publicar para a família</button>
+  </div>
 </form>
 
 <div class="main" style="padding-top:0">

@@ -192,6 +192,25 @@
     medir();
   }
 
+  // ---------- Admin: cada arquivo mostra o nome escolhido e o que ainda falta ----------
+  const linhasArquivo = document.querySelectorAll('[data-arquivo]'), faltam = document.getElementById('arq-faltam');
+  if (linhasArquivo.length && faltam) {
+    const contar = () => {
+      const n = [...linhasArquivo].filter((l) => !l.querySelector('input').files.length).length;
+      faltam.textContent = n === 0 ? 'Tudo pronto para publicar.' : n === 1 ? 'Falta 1 arquivo para publicar.' : 'Faltam ' + n + ' arquivos para publicar.';
+    };
+    linhasArquivo.forEach((linha) => {
+      const entrada = linha.querySelector('input'), sub = linha.querySelector('[data-sub]'), botao = linha.querySelector('.arq-botao');
+      entrada.addEventListener('change', () => {
+        const f = entrada.files[0];
+        sub.textContent = linha.dataset.tipo + ' · ' + (f ? f.name : 'falta enviar');
+        botao.classList.toggle('trocar', !!f);
+        botao.firstChild.textContent = f ? 'Trocar' : 'Escolher';
+        contar();
+      });
+    });
+  }
+
   // ---------- Quiz: uma pergunta por vez ----------
   function irPara(id) {
     document.querySelectorAll('.main > div[id]').forEach((d) => { d.style.display = 'none'; });
