@@ -15,7 +15,7 @@
   </div>
 </div>
 <div class="rodape-leitura">
-  <a href="/d/{{ devo['slug'] }}/quiz" class="btn-primary" style="color:#2A2518; display:flex; align-items:center; justify-content:center; text-decoration:none">Ir para o Quiz</a>
+  <form method="post" action="/d/{{ devo['slug'] }}/ler/concluir"><button type="submit" class="btn-primary" style="color:#2A2518">Concluído</button></form>
   <p class="outros-formatos">Prefere outro formato? <a href="/d/{{ devo['slug'] }}/slides">Ver slides</a> · <a href="/d/{{ devo['slug'] }}/ouvir">Ouvir</a></p>
 </div>
 {% endblock %}

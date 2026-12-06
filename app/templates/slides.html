@@ -32,7 +32,7 @@
   {% else %}
   <p style="text-align:center; color:var(--text-soft); font-size:14px">Apresentação ainda não publicada para esta devocional.</p>
   {% endif %}
-  <a href="/d/{{ devo['slug'] }}/quiz" class="btn-primary" style="display:flex; align-items:center; justify-content:center; text-decoration:none">Ir para o Quiz</a>
+  <form method="post" action="/d/{{ devo['slug'] }}/slides/concluir"><button type="submit" class="btn-primary">Concluído</button></form>
   <p class="outros-formatos">Prefere outro formato? <a href="/d/{{ devo['slug'] }}/ouvir">Ouvir</a> · <a href="/d/{{ devo['slug'] }}/ler">Ler</a></p>
 </div>
 {% if total_slides %}

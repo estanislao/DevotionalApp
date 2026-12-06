@@ -159,3 +159,22 @@ def test_inicio_tem_tres_abas_e_a_situacao_de_cada_devocional(app_mod, client):
     html = client.get("/").text
     assert "Você concluiu" in html and "Rever esta devocional" in html
     assert "Concluída" in client.get("/?aba=ultimas").text
+
+
+@pytest.mark.parametrize("passo", ["slides", "ouvir", "ler"])
+def test_conteudo_so_conta_quando_aperta_concluido_e_segue_para_o_quiz(app_mod, client, passo):
+    from app import db
+    slug = "2026-11-22-teste"
+    anonimo = novo_cliente(app_mod)
+    assert anonimo.post(f"/d/{slug}/{passo}/concluir").status_code in (303, 307, 401)
+    entrar(client)
+
+    def feitos():
+        with db.session() as conn:
+            return {r["step"] for r in conn.execute(
+                "SELECT step FROM progress WHERE member_id=? AND devotional_slug=?", (membro_id("admin@teste.com"), slug))}
+    assert client.get(f"/d/{slug}/{passo}").status_code == 200
+    assert passo not in feitos()                                   # só abrir não conclui
+    r = client.post(f"/d/{slug}/{passo}/concluir")
+    assert r.status_code == 303 and r.headers["location"] == f"/d/{slug}/quiz"
+    assert passo in feitos()

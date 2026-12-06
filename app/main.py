@@ -691,13 +691,29 @@ def concluir_ouvir(request: Request, slug: str):
     return RedirectResponse(f"/d/{slug}/quiz", status_code=303)
 
 
+@app.post("/d/{slug}/slides/concluir")
+def concluir_slides(request: Request, slug: str):
+    member = auth.require_member(request)
+    devo_ou_404(slug)
+    with db.session() as conn:
+        mark_step(conn, member["id"], slug, "slides")
+    return RedirectResponse(f"/d/{slug}/quiz", status_code=303)
+
+
+@app.post("/d/{slug}/ler/concluir")
+def concluir_ler(request: Request, slug: str):
+    member = auth.require_member(request)
+    devo_ou_404(slug)
+    with db.session() as conn:
+        mark_step(conn, member["id"], slug, "ler")
+    return RedirectResponse(f"/d/{slug}/quiz", status_code=303)
+
+
 @app.get("/d/{slug}/ler", response_class=HTMLResponse)
 def passo_ler(request: Request, slug: str):
     member = auth.require_member(request)
     devo = devo_ou_404(slug)
     texto_html = content.get_texto_html(slug)
-    with db.session() as conn:
-        mark_step(conn, member["id"], slug, "ler")  # concluído ao abrir a tela
     return templates.TemplateResponse(request, "ler.html", {"devo": devo, "texto_html": texto_html,
     })
 
@@ -709,8 +725,6 @@ def passo_slides(request: Request, slug: str):
     pdf_nome = devo.get("apresentacao", "apresentacao.pdf")
     tem_pdf = content.has_file(slug, pdf_nome)
     total = content.gerar_slides(slug, pdf_nome) if tem_pdf else 0   # gera na 1ª abertura se ainda não existem
-    with db.session() as conn:
-        mark_step(conn, member["id"], slug, "slides")
     return templates.TemplateResponse(request, "slides.html", {
         "devo": devo, "tem_pdf": tem_pdf, "total_slides": total,
         "proporcao": content.slides_proporcao(slug) if total else 16 / 9,
