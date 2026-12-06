@@ -151,10 +151,10 @@ a:hover { color: var(--indigo-dark); }
 
 .trilha { display: flex; flex-direction: column; gap: 10px; }
 .passo {
-  background: var(--card); border-radius: 18px; padding: 14px 16px;
+  background: #E9EBF8; border: 2px solid #A9AEDA; border-radius: 22px; padding: 14px 16px;
   display: flex; align-items: center; gap: 14px; color: var(--text);
 }
-.passo.proximo { background: var(--accent); color: var(--accent-text); padding: 18px 16px; }
+.passo.proximo { background: var(--accent); border-color: #C77D47; color: var(--accent-text); padding: 18px 16px; }
 .passo-icone {
   width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
   background: var(--indigo); color: #fff;
@@ -163,7 +163,7 @@ a:hover { color: var(--indigo-dark); }
 .passo-icone.feita { background: var(--indigo); color: #fff; }
 .marca-feito { width: 28px; height: 28px; border-radius: 14px; background: var(--indigo); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .marca-feito svg { width: 16px; height: 16px; }
-.passo.pendente .passo-icone { background: var(--indigo-tint); color: var(--indigo); }
+.passo.pendente .passo-icone { background: #fff; color: var(--indigo); }
 .passo.proximo .passo-icone { background: var(--indigo-dark); }
 .passo-texto { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .passo-titulo { font-size: 16px; font-weight: 700; }
@@ -353,7 +353,7 @@ audio.player-nativo { width: 100%; }
   background: var(--indigo-tint); color: var(--indigo); display: flex; align-items: center; justify-content: center;
 }
 .atividade-num.feita { background: var(--indigo); color: #fff; }
-.bloco-conteudo { border: 2px solid #A9AEDA; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.bloco-conteudo { background: #E9EBF8; border: 2px solid #A9AEDA; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .formatos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .formato {
   background: var(--card); border-radius: 16px; padding: 14px 10px; min-height: 76px;
