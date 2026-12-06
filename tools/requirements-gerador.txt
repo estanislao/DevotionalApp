@@ -4,3 +4,5 @@ notebooklm-py>=0.6   # NÃO oficial: usa APIs não documentadas do Google, pode 
 reportlab>=4.0
 pypdfium2>=4.30
 pillow>=10.0
+markdown>=3.7   # o gerador reaproveita app/content.py (validar_quiz)
+nh3>=0.2.18
