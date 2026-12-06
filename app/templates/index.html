@@ -15,74 +15,108 @@
   </div>
 </div>
 <div class="main">
-  {% if destaque %}
-  <div class="card-destaque">
-    <span class="badge">{{ destaque['colecao_nome'] or 'Devocional da semana' }}</span>
-    <h1>{{ destaque['titulo'] }}</h1>
-    {% if destaque.get('versiculo') %}<p class="verso">{{ destaque['versiculo'] }}</p>{% endif %}
-    <div style="display:flex; flex-direction:column; gap:8px">
-      <div class="progress-row"><span>Seu progresso</span><span>{{ meu_progresso }} de {{ total_passos }} atividades</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width:{{ (meu_progresso / total_passos * 100) | round(0, 'floor') }}%"></div></div>
-    </div>
-    <a href="/d/{{ destaque['slug'] }}" class="btn-primary" style="display:flex; align-items:center; justify-content:center; text-decoration:none">Continuar</a>
-  </div>
-  {% else %}
-  <div class="card-destaque">
-    <span class="badge">Em breve</span>
-    <h1>Nenhuma devocional publicada ainda</h1>
-    <p class="verso">Assim que a primeira for publicada, ela aparece aqui.</p>
-  </div>
-  {% endif %}
+  <nav class="tabs" aria-label="Seções">
+    <a href="/" class="tab {{ 'ativo' if aba == 'atual' }}" data-acao="aba" data-aba="atual" {% if aba == 'atual' %}aria-current="page"{% endif %}>Atual</a>
+    <a href="/?aba=colecoes" class="tab {{ 'ativo' if aba == 'colecoes' }}" data-acao="aba" data-aba="colecoes" {% if aba == 'colecoes' %}aria-current="page"{% endif %}>Coleções</a>
+    <a href="/?aba=ultimas" class="tab {{ 'ativo' if aba == 'ultimas' }}" data-acao="aba" data-aba="ultimas" {% if aba == 'ultimas' %}aria-current="page"{% endif %}>Últimas</a>
+  </nav>
 
-  {% if destaque and familia %}
-  <div style="display:flex; flex-direction:column; gap:12px">
-    <h2 class="section-title">Esta semana em família</h2>
-    <div class="familia-grid">
-      {% for f in familia %}
-      <div class="familia-item">
-        <span class="familia-avatar {% if f['done'] == f['total'] %}completo{% endif %}">{{ f['name'][:1] }}</span>
-        <span class="familia-nome">{{ f['name'] }}</span>
-        <span class="familia-count">{{ f['done'] }} de {{ f['total'] }}</span>
+  <div id="aba-atual" {% if aba != 'atual' %}style="display:none"{% endif %}>
+    <div style="display:flex; flex-direction:column; gap:20px">
+    {% if destaque and todas_concluidas %}
+    <div class="card-destaque">
+      <span class="badge badge-acento">Concluída · {{ total_passos }} de {{ total_passos }} atividades</span>
+      <h1>Você concluiu {{ destaque['titulo'] }}</h1>
+      <p class="verso">A próxima devocional aparece aqui assim que for publicada.</p>
+      <a href="/d/{{ destaque['slug'] }}" class="btn-contorno">Rever esta devocional</a>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <h2 class="section-title">Enquanto isso</h2>
+      <a href="/?aba=colecoes" class="item-anterior" data-acao="aba" data-aba="colecoes">
+        <span><span class="titulo">Explorar outra coleção</span><br><span class="meta">Veja as que você ainda não começou</span></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6180" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+    {% elif destaque %}
+    <div class="card-destaque">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+        <span class="badge">{{ destaque['colecao_nome'] or 'Devocional da semana' }}</span>
       </div>
+      <h1>{{ destaque['titulo'] }}</h1>
+      {% if destaque.get('versiculo') %}<p class="verso">{{ destaque['versiculo'] }}</p>{% endif %}
+      <div style="display:flex; flex-direction:column; gap:8px">
+        <div class="progress-row"><span>Seu progresso</span><span>{{ meu_progresso }} de {{ total_passos }} atividades</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:{{ (meu_progresso / total_passos * 100) | round(0, 'floor') }}%"></div></div>
+      </div>
+      <a href="/d/{{ destaque['slug'] }}" class="btn-primary" style="display:flex; align-items:center; justify-content:center; text-decoration:none">{{ 'Continuar' if meu_progresso else 'Começar' }}</a>
+    </div>
+    {% if a_seguir %}
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <h2 class="section-title">A seguir nesta coleção</h2>
+      {% for a in a_seguir %}
+      <a href="/d/{{ a['slug'] }}" class="item-anterior">
+        <span><span class="titulo">{{ a['titulo'] }}</span><br><span class="meta">{{ a['colecao_nome'] }}</span></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6180" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
       {% endfor %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="card-destaque">
+      <span class="badge">Em breve</span>
+      <h1>Nenhuma devocional publicada ainda</h1>
+      <p class="verso">Assim que a primeira for publicada, ela aparece aqui.</p>
+    </div>
+    {% endif %}
+
+    {% if destaque and familia and not todas_concluidas %}
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <h2 class="section-title">Esta semana em família</h2>
+      <div class="familia-grid">
+        {% for f in familia %}
+        <div class="familia-item">
+          <span class="familia-avatar {% if f['done'] == f['total'] %}completo{% endif %}">{{ f['name'][:1] }}</span>
+          <span class="familia-nome">{{ f['name'] }}</span>
+          <span class="familia-count">{{ f['done'] }} de {{ f['total'] }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
     </div>
   </div>
-  {% endif %}
 
-  <div style="display:flex; flex-direction:column; gap:12px">
-    <div class="tabs" role="tablist">
-      <button type="button" class="tab {{ 'ativo' if aba != 'ultimas' else '' }}" data-acao="aba" data-aba="colecao">Coleções</button>
-      <button type="button" class="tab {{ 'ativo' if aba == 'ultimas' else '' }}" data-acao="aba" data-aba="ultimas">Últimas</button>
-    </div>
+  <div id="aba-colecoes" class="lista-anteriores" {% if aba != 'colecoes' %}style="display:none"{% endif %}>
+    {% for c in colecoes %}
+    <a href="/colecao/{{ c['id'] }}" class="colecao-card">
+      <span style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+        <span class="titulo">{{ c['name'] }}</span>
+        {% if c['em_andamento'] %}<span class="selo selo-acento">Em andamento</span>{% endif %}
+      </span>
+      {% if c['description'] %}<span class="descricao">{{ c['description'] }}</span>{% endif %}
+      <span class="trilho"><span style="width:{{ c['pct'] }}%"></span></span>
+      <span class="meta">{{ c['concluidas'] }} de {{ c['total'] }} devocion{{ 'al concluída' if c['total'] == 1 else 'ais concluídas' }}</span>
+    </a>
+    {% else %}
+    <p style="margin:0; color:var(--text-soft); font-size:14px">Nenhuma coleção ainda. As devocionais aparecem na aba Últimas.</p>
+    {% endfor %}
+    {% if avulsas and colecoes %}
+    <p style="margin:0; color:var(--text-soft); font-size:13px">{{ avulsas }} devocion{{ 'al' if avulsas == 1 else 'ais' }} sem coleção na aba Últimas.</p>
+    {% endif %}
+  </div>
 
-    <div id="aba-colecao" class="lista-anteriores" {% if aba == 'ultimas' %}style="display:none"{% endif %}>
-      {% for c in colecoes %}
-      <a href="/colecao/{{ c['id'] }}" class="colecao-card">
-        <span style="display:flex; flex-direction:column; gap:4px; flex:1; min-width:0">
-          <span class="titulo">{{ c['name'] }}</span>
-          {% if c['description'] %}<span class="descricao">{{ c['description'] }}</span>{% endif %}
-          <span class="meta">{{ c['total'] }} devocion{{ 'al' if c['total'] == 1 else 'ais' }}</span>
-        </span>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6180" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </a>
-      {% else %}
-      <p style="margin:0; color:var(--text-soft); font-size:14px">Nenhuma coleção ainda. As devocionais aparecem na aba Últimas.</p>
-      {% endfor %}
-      {% if avulsas and colecoes %}
-      <p style="margin:0; color:var(--text-soft); font-size:13px">{{ avulsas }} devocion{{ 'al' if avulsas == 1 else 'ais' }} sem coleção na aba Últimas.</p>
-      {% endif %}
-    </div>
-
-    <div id="aba-ultimas" class="lista-anteriores" {% if aba != 'ultimas' %}style="display:none"{% endif %}>
-      {% for a in ultimas %}
-      <a href="/d/{{ a['slug'] }}" class="item-anterior">
-        <span><span class="titulo">{{ a['titulo'] }}</span><br><span class="meta">{{ a['data'] }}{% if a['colecao_nome'] %} · {{ a['colecao_nome'] }}{% endif %}</span></span>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6180" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </a>
-      {% else %}
-      <p style="margin:0; color:var(--text-soft); font-size:14px">Nenhuma devocional publicada ainda.</p>
-      {% endfor %}
-    </div>
+  <div id="aba-ultimas" class="lista-anteriores" {% if aba != 'ultimas' %}style="display:none"{% endif %}>
+    <p style="margin:0; font-size:13px; color:var(--text-soft)">Devocionais publicadas, da mais recente para a mais antiga.</p>
+    {% for a in ultimas %}
+    <a href="/d/{{ a['slug'] }}" class="item-anterior">
+      <span><span class="titulo">{{ a['titulo'] }}</span><br><span class="meta">{% if a['colecao_nome'] %}{{ a['colecao_nome'] }} · {% endif %}{{ a['data'] }}{% if a['situacao'] == 'andamento' %} · {{ a['feitas'] }} de {{ total_passos }} atividades{% endif %}</span></span>
+      {% if a['situacao'] == 'concluida' %}<span class="selo selo-indigo">Concluída</span>
+      {% elif a['situacao'] == 'andamento' %}<span class="selo selo-acento">Em andamento</span>
+      {% else %}<span class="selo selo-suave">Não iniciada</span>{% endif %}
+    </a>
+    {% else %}
+    <p style="margin:0; color:var(--text-soft); font-size:14px">Nenhuma devocional publicada ainda.</p>
+    {% endfor %}
   </div>
 
   <div id="partilhas" style="display:flex; flex-direction:column; gap:12px">

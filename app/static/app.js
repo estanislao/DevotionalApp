@@ -44,12 +44,15 @@
 
   // ---------- Início: abas e pontinhos do mural ----------
   function mostrarAba(aba) {
-    const colecao = document.getElementById('aba-colecao'), ultimas = document.getElementById('aba-ultimas');
-    if (!colecao || !ultimas) return;
-    colecao.style.display = aba === 'colecao' ? '' : 'none';
-    ultimas.style.display = aba === 'ultimas' ? '' : 'none';
-    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('ativo', t.dataset.aba === aba));
-    try { history.replaceState(null, '', aba === 'ultimas' ? '/?aba=ultimas' : '/'); } catch (e) { /* sem histórico, tudo bem */ }
+    const abas = ['atual', 'colecoes', 'ultimas'];
+    if (!abas.every((n) => document.getElementById('aba-' + n))) return;
+    abas.forEach((n) => { document.getElementById('aba-' + n).style.display = n === aba ? '' : 'none'; });
+    document.querySelectorAll('.tab').forEach((t) => {
+      const ativo = t.dataset.aba === aba;
+      t.classList.toggle('ativo', ativo);
+      if (ativo) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    });
+    try { history.replaceState(null, '', aba === 'atual' ? '/' : '/?aba=' + aba); } catch (e) { /* sem histórico, tudo bem */ }
   }
 
   const mural = document.getElementById('partilhas-trilho'), pontos = document.getElementById('partilha-pontos');
@@ -129,7 +132,7 @@
     const el = e.target.closest('[data-acao]');
     if (!el) return;
     switch (el.dataset.acao) {
-      case 'aba': mostrarAba(el.dataset.aba); break;
+      case 'aba': e.preventDefault(); mostrarAba(el.dataset.aba); break;
       case 'fonte': mudarFonte(); break;
       case 'slide-anterior': irSlide(-1); break;
       case 'slide-proximo': irSlide(1); break;

@@ -564,27 +564,48 @@ def home(request: Request):
     with db.session() as conn:
         mapa = colecoes_por_id(conn)
         devotionals = anexar_colecao(content.list_devotionals(), mapa)
-        destaque = devotionals[0] if devotionals else None
+        total = content.TOTAL_ATIVIDADES
+        for d in devotionals:   # situação de quem está vendo, devocional por devocional
+            d["feitas"] = content.atividades_feitas(progress_for(conn, member["id"], d["slug"]))
+            d["situacao"] = "concluida" if d["feitas"] >= total else ("andamento" if d["feitas"] else "nao_iniciada")
+        # Atual: a mais recente que a pessoa ainda não concluiu; se concluiu todas, a mais recente (modo "concluída")
+        abertas = [d for d in devotionals if d["situacao"] != "concluida"]
+        destaque = abertas[0] if abertas else (devotionals[0] if devotionals else None)
+        todas_concluidas = bool(devotionals) and not abertas
+        a_seguir = [d for d in abertas[1:] if destaque and d.get("colecao_id") is not None
+                    and d.get("colecao_id") == destaque.get("colecao_id")][:3]
         ultimas = devotionals[:10]
-        contagem = content.count_by_collection()
-        colecoes = [dict(c, total=contagem.get(c["id"], 0)) for c in mapa.values()]
+        resumo = {}
+        for d in devotionals:
+            r = resumo.setdefault(d.get("colecao_id"), {"total": 0, "concluidas": 0, "feitas": 0})
+            r["total"] += 1
+            r["concluidas"] += d["situacao"] == "concluida"
+            r["feitas"] += d["feitas"]
+        colecoes = []
+        for c in mapa.values():
+            r = resumo.get(c["id"], {"total": 0, "concluidas": 0, "feitas": 0})
+            pct = int(r["feitas"] / (r["total"] * total) * 100) if r["total"] else 0
+            colecoes.append(dict(c, total=r["total"], concluidas=r["concluidas"], pct=pct,
+                                 em_andamento=0 < r["feitas"] and r["concluidas"] < r["total"]))
         avulsas = sum(1 for d in devotionals if d.get("colecao_id") not in mapa)
 
         members = conn.execute("SELECT id, name FROM members WHERE status='ativo' ORDER BY id").fetchall()
         familia = []
         for m in members:
             done = content.atividades_feitas(progress_for(conn, m["id"], destaque["slug"])) if destaque else 0
-            familia.append({"name": primeiro_nome(m["name"]), "done": done, "total": content.TOTAL_ATIVIDADES})
-        meu_progresso = content.atividades_feitas(progress_for(conn, member["id"], destaque["slug"])) if destaque else 0
+            familia.append({"name": primeiro_nome(m["name"]), "done": done, "total": total})
+        meu_progresso = destaque["feitas"] if destaque else 0
         partilhas = [dict(r, autor=primeiro_nome(r["name"])) for r in conn.execute(
             """SELECT s.id, s.text, s.created_at, s.member_id, m.name FROM shares s
                JOIN members m ON m.id = s.member_id ORDER BY s.id DESC LIMIT ?""", (PARTILHAS_NO_INICIO,)).fetchall()]
         pendentes = conn.execute("SELECT COUNT(*) FROM members WHERE status='pendente'").fetchone()[0] if member["is_admin"] else 0
 
+    aba = request.query_params.get("aba")
     return pagina(request, "index.html", {
         "member": member, "destaque": destaque, "ultimas": ultimas, "colecoes": colecoes, "avulsas": avulsas,
-        "familia": familia, "meu_progresso": meu_progresso, "total_passos": content.TOTAL_ATIVIDADES,
-        "aba": "ultimas" if request.query_params.get("aba") == "ultimas" else "colecao", "pendentes": pendentes,
+        "familia": familia, "meu_progresso": meu_progresso, "total_passos": total,
+        "aba": aba if aba in ("colecoes", "ultimas") else "atual", "pendentes": pendentes,
+        "a_seguir": a_seguir, "todas_concluidas": todas_concluidas,
         "partilhas": partilhas, "partilha_max": PARTILHA_MAX,
     })
 

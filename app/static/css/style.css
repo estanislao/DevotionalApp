@@ -271,19 +271,30 @@ iframe.pdf-embed { width: 100%; height: 520px; border: none; border-radius: 16px
 audio.player-nativo { width: 100%; }
 
 /* Abas (início) */
-.tabs { display: flex; background: var(--card); border-radius: 14px; padding: 4px; gap: 4px; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-radius: 16px; padding: 4px; gap: 4px; }
 .tab {
-  flex: 1; height: 40px; border: none; border-radius: 11px; background: transparent;
-  font-family: inherit; font-size: 14px; font-weight: 600; color: var(--text-soft); cursor: pointer;
+  height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 600; color: var(--indigo); text-decoration: none;
 }
-.tab.ativo { background: var(--indigo); color: #fff; }
+.tab.ativo { background: var(--indigo); color: #fff; font-weight: 700; }
 .colecao-card {
-  background: var(--card); border-radius: 16px; padding: 16px;
-  display: flex; align-items: center; gap: 12px; color: var(--text);
+  background: var(--card); border-radius: 20px; padding: 16px;
+  display: flex; flex-direction: column; gap: 10px; color: var(--text); text-decoration: none;
 }
-.colecao-card .titulo { font-size: 16px; font-weight: 700; }
-.colecao-card .descricao { font-size: 13px; color: var(--text-soft); line-height: 1.4; }
-.colecao-card .meta { font-size: 12px; color: var(--indigo); font-weight: 600; }
+.colecao-card .titulo { font-size: 17px; font-weight: 700; }
+.colecao-card .descricao { font-size: 14px; color: var(--text-soft); line-height: 1.45; }
+.colecao-card .meta { font-size: 13px; color: var(--indigo); font-weight: 600; }
+.trilho { height: 6px; border-radius: 3px; background: var(--indigo-tint); display: block; }
+.trilho > span { display: block; height: 6px; border-radius: 3px; background: var(--indigo); }
+.selo { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.selo-acento { background: var(--accent); color: var(--accent-text); }
+.selo-indigo { background: var(--indigo); color: #fff; }
+.selo-suave { background: var(--indigo-tint); color: var(--indigo); }
+.badge-acento { background: var(--accent); color: var(--accent-text); font-weight: 700; }
+.btn-contorno {
+  height: 52px; border: 1px solid #fff; border-radius: 16px; color: #fff; font-size: 16px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; text-decoration: none;
+}
 .badge-num {
   position: absolute; top: 12px; right: calc(50% - 26px);
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;

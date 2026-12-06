@@ -140,3 +140,22 @@ def test_registro_guarda_so_as_ultimas_1000(app_mod, client):
         n, primeiro = c.execute("SELECT COUNT(*), MIN(detalhe) FROM admin_log").fetchone()
         assert n == 1000
         assert c.execute("SELECT COUNT(*) FROM admin_log WHERE detalhe='n0'").fetchone()[0] == 0     # as mais antigas saíram
+
+
+def test_inicio_tem_tres_abas_e_a_situacao_de_cada_devocional(app_mod, client):
+    from app import db
+    from tests.conftest import entrar, membro_id
+    entrar(client)
+    html = client.get("/").text
+    assert all(t in html for t in ('data-aba="atual"', 'data-aba="colecoes"', 'data-aba="ultimas"'))
+    assert "Começar" in html and "Não iniciada" in client.get("/?aba=ultimas").text
+    slug = "2026-11-22-teste"
+    with db.session() as conn:
+        app_mod.mark_step(conn, membro_id("admin@teste.com"), slug, "quiz")
+    assert "Em andamento" in client.get("/?aba=ultimas").text and "Continuar" in client.get("/").text
+    with db.session() as conn:
+        for passo in ("slides", "quiz", "praticar"):
+            app_mod.mark_step(conn, membro_id("admin@teste.com"), slug, passo)
+    html = client.get("/").text
+    assert "Você concluiu" in html and "Rever esta devocional" in html
+    assert "Concluída" in client.get("/?aba=ultimas").text
