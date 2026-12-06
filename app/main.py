@@ -589,11 +589,6 @@ def home(request: Request):
                                  em_andamento=0 < r["feitas"] and r["concluidas"] < r["total"]))
         avulsas = sum(1 for d in devotionals if d.get("colecao_id") not in mapa)
 
-        members = conn.execute("SELECT id, name FROM members WHERE status='ativo' ORDER BY id").fetchall()
-        familia = []
-        for m in members:
-            done = content.atividades_feitas(progress_for(conn, m["id"], destaque["slug"])) if destaque else 0
-            familia.append({"name": primeiro_nome(m["name"]), "done": done, "total": total})
         meu_progresso = destaque["feitas"] if destaque else 0
         partilhas = [dict(r, autor=primeiro_nome(r["name"])) for r in conn.execute(
             """SELECT s.id, s.text, s.created_at, s.member_id, m.name FROM shares s
@@ -603,7 +598,7 @@ def home(request: Request):
     aba = request.query_params.get("aba")
     return pagina(request, "index.html", {
         "member": member, "destaque": destaque, "ultimas": ultimas, "colecoes": colecoes, "avulsas": avulsas,
-        "familia": familia, "meu_progresso": meu_progresso, "total_passos": total,
+        "meu_progresso": meu_progresso, "total_passos": total,
         "aba": aba if aba in ("colecoes", "ultimas") else "atual", "pendentes": pendentes,
         "a_seguir": a_seguir, "todas_concluidas": todas_concluidas,
         "partilhas": partilhas, "partilha_max": PARTILHA_MAX,

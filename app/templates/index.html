@@ -69,20 +69,6 @@
     </div>
     {% endif %}
 
-    {% if destaque and familia and not todas_concluidas %}
-    <div style="display:flex; flex-direction:column; gap:12px">
-      <h2 class="section-title">Esta semana em família</h2>
-      <div class="familia-grid">
-        {% for f in familia %}
-        <div class="familia-item">
-          <span class="familia-avatar {% if f['done'] == f['total'] %}completo{% endif %}">{{ f['name'][:1] }}</span>
-          <span class="familia-nome">{{ f['name'] }}</span>
-          <span class="familia-count">{{ f['done'] }} de {{ f['total'] }}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
     </div>
   </div>
 
