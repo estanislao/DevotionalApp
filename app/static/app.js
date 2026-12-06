@@ -177,6 +177,21 @@
     });
   });
 
+  // ---------- Ler: barra de leitura acompanha a rolagem do texto ----------
+  const leitura = document.getElementById('leitura'), leituraCheia = document.getElementById('leitura-cheia');
+  if (leitura && leituraCheia) {
+    const barra = leituraCheia.parentElement;
+    const medir = () => {
+      const total = leitura.scrollHeight - leitura.clientHeight;
+      const p = total > 0 ? Math.min(100, Math.round((leitura.scrollTop / total) * 100)) : 100;
+      leituraCheia.style.width = p + '%';
+      barra.setAttribute('aria-valuenow', String(p));
+    };
+    leitura.addEventListener('scroll', medir, { passive: true });
+    window.addEventListener('resize', medir);
+    medir();
+  }
+
   // ---------- Quiz: uma pergunta por vez ----------
   function irPara(id) {
     document.querySelectorAll('.main > div[id]').forEach((d) => { d.style.display = 'none'; });

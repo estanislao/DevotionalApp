@@ -59,7 +59,8 @@ a:hover { color: var(--indigo-dark); }
   background: var(--bg);
 }
 
-.app.paper { background: var(--bg-paper); color: var(--ink-paper); }
+.app.paper { background: var(--bg-paper); color: var(--ink-paper); height: 100vh; height: 100dvh; min-height: 0; }
+#leitura { min-height: 0; }
 
 .topbar {
   padding: 28px 20px 0;
@@ -438,3 +439,7 @@ form.acoes > button { width: auto; flex: 0 0 auto; padding: 0 18px; }
 .player-play { width: 76px; height: 76px; border-radius: 38px; border: none; background: var(--indigo); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .player-velocidade { height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9CDE6; background: transparent; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .player-play [hidden] { display: none; }
+
+/* Ler: barra de quanto do texto já foi lido */
+.leitura-barra { height: 4px; border-radius: 2px; background: #EAE0C8; }
+.leitura-barra > div { height: 4px; width: 0; border-radius: 2px; background: var(--indigo); }
