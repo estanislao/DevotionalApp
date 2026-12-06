@@ -366,7 +366,11 @@ audio.player-nativo { width: 100%; }
 /* Partilhas (carrossel) */
 .partilhas { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; }
 .partilhas::-webkit-scrollbar { display: none; }
-@media (min-width: 481px) { .partilhas { margin: 0; padding: 0; scroll-padding: 0; } }
+@media (min-width: 481px) {
+  /* tela larga: sem carrossel cortado, as palavras ficam empilhadas */
+  .partilhas { margin: 0; padding: 0; flex-direction: column; overflow: visible; }
+  .partilha-pontos { display: none; }
+}
 .partilha {
   flex: 0 0 86%; scroll-snap-align: start; background: var(--indigo); color: #fff; border-radius: var(--radius-lg);
   padding: 22px; display: flex; flex-direction: column; gap: 16px; justify-content: space-between; min-height: 150px;
