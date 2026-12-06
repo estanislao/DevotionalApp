@@ -117,6 +117,56 @@
     });
   });
 
+  // ---------- Ouvir: player próprio (tocar/pausar, ±15 s, barra, velocidade) ----------
+  document.querySelectorAll('[data-player]').forEach((box) => {
+    const audio = box.querySelector('audio'), tocar = box.querySelector('[data-tocar]');
+    const barra = box.querySelector('[data-barra]'), cheio = box.querySelector('[data-preenchido]');
+    const atual = box.querySelector('[data-atual]'), duracao = box.querySelector('[data-duracao]');
+    const velocidade = box.querySelector('[data-velocidade]');
+    const hora = (t) => {
+      if (!isFinite(t)) return '--:--';
+      const m = Math.floor(t / 60), s = Math.floor(t % 60);
+      return m + ':' + String(s).padStart(2, '0');
+    };
+    const atualizar = () => {
+      const d = audio.duration, t = audio.currentTime, p = isFinite(d) && d > 0 ? (t / d) * 100 : 0;
+      cheio.style.width = p + '%';
+      barra.setAttribute('aria-valuenow', String(Math.round(p)));
+      atual.textContent = hora(t);
+      duracao.textContent = hora(d);
+    };
+    const mostrarEstado = () => {
+      const tocando = !audio.paused;
+      tocar.setAttribute('aria-label', tocando ? 'Pausar' : 'Tocar');
+      tocar.querySelector('.ico-play').hidden = tocando;
+      tocar.querySelector('.ico-pausa').hidden = !tocando;
+    };
+    tocar.addEventListener('click', () => { if (audio.paused) audio.play(); else audio.pause(); });
+    box.querySelectorAll('[data-pulo]').forEach((b) => b.addEventListener('click', () => {
+      const d = isFinite(audio.duration) ? audio.duration : Infinity;
+      audio.currentTime = Math.max(0, Math.min(d, audio.currentTime + parseInt(b.dataset.pulo, 10)));
+    }));
+    const VELOCIDADES = [1, 1.25, 1.5, 0.75];
+    velocidade.addEventListener('click', () => {
+      const i = (VELOCIDADES.indexOf(audio.playbackRate) + 1) % VELOCIDADES.length;
+      audio.playbackRate = VELOCIDADES[i];
+      velocidade.textContent = 'Velocidade ' + VELOCIDADES[i] + 'x';
+    });
+    const irPara = (x) => {
+      const r = barra.getBoundingClientRect();
+      if (isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(1, (x - r.left) / r.width)) * audio.duration;
+    };
+    barra.addEventListener('pointerdown', (e) => {
+      barra.setPointerCapture(e.pointerId); irPara(e.clientX);
+      const mover = (ev) => irPara(ev.clientX);
+      barra.addEventListener('pointermove', mover);
+      barra.addEventListener('pointerup', () => barra.removeEventListener('pointermove', mover), { once: true });
+    });
+    ['timeupdate', 'loadedmetadata', 'durationchange', 'ended'].forEach((n) => audio.addEventListener(n, atualizar));
+    ['play', 'pause', 'ended'].forEach((n) => audio.addEventListener(n, mostrarEstado));
+    atualizar();
+  });
+
   // ---------- Quiz: uma pergunta por vez ----------
   function irPara(id) {
     document.querySelectorAll('.main > div[id]').forEach((d) => { d.style.display = 'none'; });
