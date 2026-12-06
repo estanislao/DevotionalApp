@@ -105,6 +105,19 @@ def get_licoes_html(slug: str) -> str:
     return _markdown_da_devocional(slug, "licoes.md")
 
 
+def get_licoes_lista(slug: str) -> list[str]:
+    """Os itens do licoes.md (linhas "- ..." ou "1. ..."), em texto simples, para virarem caixinhas de marcar."""
+    path = DEVOCIONAIS_DIR / slug / "licoes.md"
+    if not slug_valido(slug) or not path.is_file():
+        return []
+    itens = []
+    for linha in path.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\s*(?:[-*+]|\d+[.)])\s+(.+?)\s*$", linha)
+        if m:
+            itens.append(re.sub(r"[*_`]", "", m.group(1)))
+    return itens
+
+
 def validar_quiz(raw: bytes) -> list[dict]:
     """Confere o formato do quiz.json. Levanta ValueError com mensagem legível."""
     try:

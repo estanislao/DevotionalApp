@@ -178,3 +178,19 @@ def test_conteudo_so_conta_quando_aperta_concluido_e_segue_para_o_quiz(app_mod, 
     r = client.post(f"/d/{slug}/{passo}/concluir")
     assert r.status_code == 303 and r.headers["location"] == f"/d/{slug}/quiz"
     assert passo in feitos()
+
+
+def test_licoes_viram_caixinhas_guardadas_por_pessoa(app_mod, client):
+    slug = "2026-11-22-teste"
+    (app_mod.content.DEVOCIONAIS_DIR / slug / "licoes.md").write_text("- Primeira\n- Segunda **forte**\n1. Terceira\n", encoding="utf-8")
+    assert app_mod.content.get_licoes_lista(slug) == ["Primeira", "Segunda forte", "Terceira"]
+    assert client.post(f"/d/{slug}/praticar/licao", data={"indice": 0, "feita": "1"}).status_code in (303, 307, 401)
+    entrar(client)
+    html = client.get(f"/d/{slug}/praticar").text
+    assert html.count('data-licao=') == 3 and "checked" not in html.split("data-licao")[1].split(">")[0]
+    assert client.post(f"/d/{slug}/praticar/licao", data={"indice": 1, "feita": "1"}).status_code == 204
+    assert client.post(f"/d/{slug}/praticar/licao", data={"indice": 9, "feita": "1"}).status_code == 400
+    marcado = client.get(f"/d/{slug}/praticar").text.split('data-licao="1"')[1].split(">")[0]
+    assert "checked" in marcado
+    assert client.post(f"/d/{slug}/praticar/licao", data={"indice": 1, "feita": "0"}).status_code == 204
+    assert "checked" not in client.get(f"/d/{slug}/praticar").text.split('data-licao="1"')[1].split(">")[0]

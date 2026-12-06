@@ -167,6 +167,16 @@
     atualizar();
   });
 
+  // ---------- Praticar: cada caixinha é guardada na hora ----------
+  document.querySelectorAll('input[data-licao]').forEach((caixa) => {
+    caixa.addEventListener('change', () => {
+      const dados = new URLSearchParams({ indice: caixa.dataset.licao, feita: caixa.checked ? '1' : '0' });
+      fetch(caixa.dataset.url, { method: 'POST', body: dados, credentials: 'same-origin' })
+        .then((r) => { if (!r.ok) throw new Error(); })
+        .catch(() => { caixa.checked = !caixa.checked; window.alert('Não foi possível guardar agora. Tente de novo.'); });
+    });
+  });
+
   // ---------- Quiz: uma pergunta por vez ----------
   function irPara(id) {
     document.querySelectorAll('.main > div[id]').forEach((d) => { d.style.display = 'none'; });

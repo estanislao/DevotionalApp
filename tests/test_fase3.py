@@ -84,7 +84,7 @@ def test_pagina_de_leitura_e_licoes_saem_sanitizadas(app_mod, client):
     ler = client.get(f"/d/{SLUG}/ler").text
     assert "<strong>forte</strong>" in ler and "onerror" not in ler and "javascript:" not in ler and "<iframe" not in ler
     praticar = client.get(f"/d/{SLUG}/praticar").text
-    assert "lição" in praticar and "onerror" not in praticar
+    assert "lição" in praticar and "<img" not in praticar        # o texto entra escapado: nunca vira marcação
 
 
 # ---------- R-13: editar o arquivo no servidor aparece sem reiniciar ----------

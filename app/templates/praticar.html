@@ -1,19 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Praticar — {{ devo['titulo'] }}{% endblock %}
 {% block content %}
-<form method="post" action="/d/{{ devo['slug'] }}/praticar/concluir" class="main" style="padding-top:28px">
+<form method="post" action="/d/{{ devo['slug'] }}/praticar/concluir" class="main" style="padding-top:28px; gap:22px">
   <div class="topbar" style="padding:0">
     <a href="/d/{{ devo['slug'] }}" class="icon-btn" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
     <span style="font-size:14px; font-weight:600; color:var(--text-soft)">Atividade 3 de 3 · Praticar</span>
-    <a href="/" class="icon-btn" aria-label="Início" title="Início"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg></a>
+    <span style="width:44px"></span>
   </div>
   <div style="display:flex; flex-direction:column; gap:8px">
     <h1 style="margin:0; font-size:28px; line-height:1.2; font-weight:700">Lições para esta semana</h1>
     <p style="margin:0; font-size:15px; line-height:1.5; color:var(--text-soft)">Marque cada uma quando colocar em prática.</p>
   </div>
+  {% if licoes %}
+  <div style="display:flex; flex-direction:column; gap:10px">
+    {% for l in licoes %}
+    <label class="licao-check"><input type="checkbox" data-licao="{{ loop.index0 }}" data-url="/d/{{ devo['slug'] }}/praticar/licao" {{ 'checked' if loop.index0 in marcadas }}>{{ l }}</label>
+    {% endfor %}
+  </div>
+  {% else %}
   <div class="texto-conteudo" style="font-family:inherit; font-size:15px; color:var(--text)">
     {% if licoes_html %}{{ licoes_html | safe }}{% else %}<p style="color:var(--text-soft)">Lições ainda não publicadas para esta devocional.</p>{% endif %}
   </div>
+  {% endif %}
   <div style="display:flex; flex-direction:column; gap:8px">
     <label for="nota" style="font-size:14px; font-weight:700">Minha anotação</label>
     <textarea id="nota" name="nota" class="nota" placeholder="O que Deus falou comigo nesta semana?">{{ nota }}</textarea>

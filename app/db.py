@@ -92,6 +92,14 @@ CREATE TABLE IF NOT EXISTS notes (
     UNIQUE(member_id, devotional_slug),
     FOREIGN KEY(member_id) REFERENCES members(id)
 );
+
+CREATE TABLE IF NOT EXISTS licoes_feitas (
+    member_id INTEGER NOT NULL,
+    devotional_slug TEXT NOT NULL,
+    indice INTEGER NOT NULL,
+    PRIMARY KEY(member_id, devotional_slug, indice),
+    FOREIGN KEY(member_id) REFERENCES members(id)
+);
 """
 
 # Colunas que entraram depois da primeira versão (migração leve, idempotente).

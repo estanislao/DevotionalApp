@@ -791,15 +791,36 @@ def responder_quiz(request: Request, slug: str, question_id: str = Form(...),
 def passo_praticar(request: Request, slug: str):
     member = auth.require_member(request)
     devo = devo_ou_404(slug)
-    licoes_html = content.get_licoes_html(slug)
+    licoes = content.get_licoes_lista(slug)
+    licoes_html = "" if licoes else content.get_licoes_html(slug)   # sem lista de itens: mostra o texto como veio
     with db.session() as conn:
         nota = conn.execute(
             "SELECT text FROM notes WHERE member_id=? AND devotional_slug=?",
             (member["id"], slug),
         ).fetchone()
+        marcadas = {r["indice"] for r in conn.execute(
+            "SELECT indice FROM licoes_feitas WHERE member_id=? AND devotional_slug=?", (member["id"], slug))}
     return templates.TemplateResponse(request, "praticar.html", {"devo": devo, "licoes_html": licoes_html,
+        "licoes": licoes, "marcadas": marcadas,
         "nota": nota["text"] if nota else "",
     })
+
+
+@app.post("/d/{slug}/praticar/licao")
+def marcar_licao(request: Request, slug: str, indice: int = Form(...), feita: str = Form("0")):
+    """Marca ou desmarca uma lição, na hora em que a pessoa toca na caixinha."""
+    member = auth.require_member(request)
+    devo_ou_404(slug)
+    if not 0 <= indice < len(content.get_licoes_lista(slug)):
+        raise HTTPException(400, "Lição inexistente.")
+    with db.session() as conn:
+        if feita == "1":
+            conn.execute("INSERT OR IGNORE INTO licoes_feitas (member_id, devotional_slug, indice) VALUES (?,?,?)",
+                         (member["id"], slug, indice))
+        else:
+            conn.execute("DELETE FROM licoes_feitas WHERE member_id=? AND devotional_slug=? AND indice=?",
+                         (member["id"], slug, indice))
+    return Response(status_code=204)
 
 
 @app.post("/d/{slug}/praticar/concluir")
