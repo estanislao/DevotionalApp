@@ -6,7 +6,17 @@
   tema.md + texto.md + slides do NotebookLM ──Claude──▶ apresentacao.pdf (final)
 
 Uso:
-  python tools/gerar_devocional.py tema.md --data 2026-12-07 [--colecao-id 1] [--publicar]
+  python tools/gerar_devocional.py tema.md --data 2026-12-07 [--colecao "Nome"] [--publicar]
+  python tools/gerar_devocional.py tema.md --publicar-pasta saida/<pasta>   # publica uma pasta já conferida
+
+Dentro do tema.md você pode (opcional):
+  Coleção: Nome da coleção          (usa a existente com esse nome ou cria uma nova ao publicar)
+  Descrição da coleção: texto       (só usada se a coleção for criada)
+  Áudio-formato: aprofundado|resumo|critica|debate
+  Áudio-duração: curto|padrao|longo
+  ## Orientações para o áudio       (o que os apresentadores devem focar; vira o campo
+                                     "What should the AI hosts focus on" do NotebookLM)
+  ...texto livre até o próximo "##" ou o fim do arquivo
 
 Variáveis de ambiente:
   OPENROUTER_API_KEY                obrigatória (https://openrouter.ai/keys)
@@ -79,6 +89,25 @@ def extrair_json(texto: str) -> dict:
     return json.loads(texto)
 
 
+def extrair_diretivas(tema: str) -> dict:
+    """Lê do tema.md: Coleção, Descrição da coleção, Áudio-formato, Áudio-duração e a seção de orientações do áudio."""
+    def campo(*nomes: str) -> str:
+        for n in nomes:
+            m = re.search(rf"^\s*{n}\s*:\s*(.+?)\s*$", tema, re.I | re.M)
+            if m:
+                return m.group(1).strip()
+        return ""
+
+    m = re.search(r"^##\s*Orienta[cç][oõ]es para o [aá]udio\s*$(.*?)(?=^##\s|\Z)", tema, re.I | re.M | re.S)
+    return {"colecao": campo("Cole[cç][aã]o"), "colecao_descricao": campo("Descri[cç][aã]o da cole[cç][aã]o"),
+            "audio_formato": campo("[AÁ]udio-formato"), "audio_duracao": campo("[AÁ]udio-dura[cç][aã]o"),
+            "audio_orientacoes": (m.group(1).strip() if m else "")}
+
+
+FORMATOS_AUDIO = {"aprofundado": "DEEP_DIVE", "resumo": "BRIEF", "critica": "CRITIQUE", "crítica": "CRITIQUE", "debate": "DEBATE"}
+DURACOES_AUDIO = {"curto": "SHORT", "padrao": "DEFAULT", "padrão": "DEFAULT", "longo": "LONG"}
+
+
 def gerar_conteudo(tema: str) -> dict:
     ultimo_erro = ""
     for tentativa in range(3):
@@ -107,7 +136,7 @@ def validar(d: dict) -> None:
     validar_quiz(json.dumps(d["quiz"], ensure_ascii=False).encode("utf-8"))
 
 
-def escrever_textos(pasta: Path, d: dict, data: str, colecao_id: int | None) -> None:
+def escrever_textos(pasta: Path, d: dict, data: str, colecao_id: int | None, colecao: str = "", colecao_desc: str = "") -> None:
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / "texto.md").write_text(d["texto_md"].strip() + "\n", encoding="utf-8")
     licoes = "# Lições para esta semana\n\nMarque cada uma quando colocar em prática.\n\n" + \
@@ -115,19 +144,26 @@ def escrever_textos(pasta: Path, d: dict, data: str, colecao_id: int | None) -> 
     (pasta / "licoes.md").write_text(licoes, encoding="utf-8")
     (pasta / "quiz.json").write_text(json.dumps(d["quiz"], ensure_ascii=False, indent=2), encoding="utf-8")
     meta = {"titulo": d["titulo"][:120], "data": data, "versiculo": d["versiculo"][:120], "colecao_id": colecao_id}
+    if colecao:   # só o gerador usa: vira colecao_id ao publicar (acha ou cria a coleção)
+        meta.update({"colecao_gerador": colecao, "colecao_descricao": colecao_desc})
     (pasta / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-async def gerar_midia_notebooklm(pasta: Path, tema: str, d: dict) -> None:
+async def gerar_midia_notebooklm(pasta: Path, tema: str, d: dict, dir_: dict) -> None:
     """Cria um notebook, gera áudio (podcast) e apresentação e baixa os arquivos. Biblioteca NÃO oficial."""
-    from notebooklm import NotebookLMClient
+    from notebooklm import AudioFormat, AudioLength, NotebookLMClient
 
     async with NotebookLMClient.from_storage() as client:
         nb = await client.notebooks.create(f"Devocional {d['titulo']}"[:100])
         fonte = f"{tema}\n\n---\n\n{d['texto_md']}"
         await client.sources.add_text(nb.id, d["titulo"], fonte, wait=True)
 
-        audio = await client.artifacts.generate_audio(nb.id, instructions=d["roteiro_audio"], language="pt-BR")
+        # Orientações escritas por você no tema.md têm prioridade sobre as que o Claude sugeriu.
+        orientacoes = dir_["audio_orientacoes"] or d["roteiro_audio"]
+        formato = getattr(AudioFormat, FORMATOS_AUDIO[dir_["audio_formato"].lower()]) if dir_["audio_formato"] else None
+        duracao = getattr(AudioLength, DURACOES_AUDIO[dir_["audio_duracao"].lower()]) if dir_["audio_duracao"] else None
+        audio = await client.artifacts.generate_audio(nb.id, instructions=orientacoes, language="pt-BR",
+                                                      audio_format=formato, audio_length=duracao)
         slides = await client.artifacts.generate_slide_deck(
             nb.id, instructions="Apresentação em português do Brasil, linguagem simples para família, "
                                 "um versículo por slide quando fizer sentido.", language="pt-BR")
@@ -242,18 +278,47 @@ def gerar_apresentacao_final(pasta: Path, tema: str, texto_md: str) -> None:
     desenhar_pdf(slides, pasta / "apresentacao.pdf")
 
 
+def resolver_colecao(http, nome: str, descricao: str) -> int:
+    """Acha a coleção pelo nome (sem diferenciar maiúsculas) ou cria uma nova. Devolve o id."""
+    import html
+
+    def listar() -> dict[str, int]:
+        pagina = http.get("/admin").text
+        sel = re.search(r'<select id="colecao_id".*?</select>', pagina, re.S)
+        achados = re.findall(r'<option value="(\d+)">(.*?)</option>', sel.group(0) if sel else "", re.S)
+        return {html.unescape(n).strip().lower(): int(i) for i, n in achados}
+
+    existentes = listar()
+    chave = nome.strip().lower()
+    if chave in existentes:
+        print(f"    coleção existente: {nome} (id {existentes[chave]})")
+        return existentes[chave]
+    r = http.post("/admin/colecoes", data={"nome": nome.strip(), "descricao": descricao})
+    existentes = listar()
+    if r.status_code not in (302, 303) or chave not in existentes:
+        raise SystemExit(f"Não consegui criar a coleção '{nome}'. Crie em /admin/colecoes e tente de novo.")
+    print(f"    coleção criada: {nome} (id {existentes[chave]})")
+    return existentes[chave]
+
+
 def publicar(pasta: Path) -> None:
     import httpx
 
     url = os.environ.get("PUBLICAR_URL", "").rstrip("/")
     email, senha = os.environ.get("PUBLICAR_EMAIL", ""), os.environ.get("PUBLICAR_SENHA", "")
     if not (url and email and senha):
-        raise SystemExit("Defina PUBLICAR_URL, PUBLICAR_EMAIL e PUBLICAR_SENHA para usar --publicar.")
+        raise SystemExit("Defina PUBLICAR_URL, PUBLICAR_EMAIL e PUBLICAR_SENHA para publicar.")
+    for nome in ("texto.md", "licoes.md", "quiz.json", "audio.m4a", "apresentacao.pdf", "meta.json"):
+        if not (pasta / nome).is_file():
+            raise SystemExit(f"Falta {nome} em {pasta}.")
     meta = json.loads((pasta / "meta.json").read_text(encoding="utf-8"))
     with httpx.Client(base_url=url, timeout=300, follow_redirects=False) as http:
         r = http.post("/login", data={"email": email, "senha": senha})
         if r.status_code != 303 or r.headers.get("location") != "/":
             raise SystemExit("Login recusado pelo app (conferir e-mail/senha de admin).")
+        colecao_id = meta.get("colecao_id")
+        if meta.get("colecao_gerador"):
+            colecao_id = resolver_colecao(http, meta["colecao_gerador"], meta.get("colecao_descricao", ""))
         arquivos = {
             "texto": ("texto.md", (pasta / "texto.md").read_bytes()),
             "audio": ("audio.m4a", (pasta / "audio.m4a").read_bytes()),
@@ -262,23 +327,29 @@ def publicar(pasta: Path) -> None:
             "licoes": ("licoes.md", (pasta / "licoes.md").read_bytes()),
         }
         campos = {"titulo": meta["titulo"], "data": meta["data"], "versiculo": meta["versiculo"],
-                  "colecao_id": str(meta["colecao_id"] or "")}
+                  "colecao_id": str(colecao_id or "")}
         r = http.post("/admin/publicar", data=campos, files=arquivos)
-        print("Publicado." if r.status_code == 303 else f"Resposta inesperada do app: {r.status_code}")
         if r.status_code == 303:
-            print("  (confira a mensagem em /admin)")
+            print(f"Enviado. Confira em {url}/admin (mensagem de sucesso ou erro) e na página inicial.")
+        else:
+            print(f"Resposta inesperada do app: {r.status_code}")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tema", type=Path, help="documento com tema, versículo e abordagem (.md ou .txt)")
     ap.add_argument("--data", default=date.today().isoformat(), help="AAAA-MM-DD (padrão: hoje)")
-    ap.add_argument("--colecao-id", type=int, default=None)
+    ap.add_argument("--colecao-id", type=int, default=None, help="id de uma coleção existente")
+    ap.add_argument("--colecao", default="", help='nome da coleção (usa a existente ou cria); também vale "Coleção:" no tema.md')
+    ap.add_argument("--publicar-pasta", type=Path, metavar="PASTA", help="publica uma pasta já gerada e conferida, sem gerar de novo")
     ap.add_argument("--saida", type=Path, default=RAIZ / "saida", help="onde montar a pasta (padrão: ./saida)")
     ap.add_argument("--sem-midia", action="store_true", help="só texto, lições e quiz (pula NotebookLM e slides)")
     ap.add_argument("--so-slides", type=Path, metavar="PASTA", help="refaz só a apresentação final de uma pasta já gerada")
     ap.add_argument("--publicar", action="store_true", help="envia ao app depois de gerar tudo")
     a = ap.parse_args()
+    if a.publicar_pasta:
+        publicar(a.publicar_pasta)
+        return
     if a.so_slides:
         gerar_apresentacao_final(a.so_slides, a.tema.read_text(encoding="utf-8"),
                                  (a.so_slides / "texto.md").read_text(encoding="utf-8"))
@@ -287,15 +358,21 @@ def main() -> None:
 
     datetime.strptime(a.data, "%Y-%m-%d")
     tema = a.tema.read_text(encoding="utf-8")
+    dir_ = extrair_diretivas(tema)
+    if dir_["audio_formato"] and dir_["audio_formato"].lower() not in FORMATOS_AUDIO:
+        raise SystemExit(f"Áudio-formato inválido. Use: {', '.join(sorted(set(FORMATOS_AUDIO)))}")
+    if dir_["audio_duracao"] and dir_["audio_duracao"].lower() not in DURACOES_AUDIO:
+        raise SystemExit(f"Áudio-duração inválida. Use: {', '.join(sorted(set(DURACOES_AUDIO)))}")
+    colecao = a.colecao or dir_["colecao"]
     print("1/3 Gerando texto, lições e quiz com o Claude…")
     d = gerar_conteudo(tema)
     pasta = a.saida / f"{a.data}-{slugify(d['titulo'])}"
-    escrever_textos(pasta, d, a.data, a.colecao_id)
+    escrever_textos(pasta, d, a.data, a.colecao_id, colecao, dir_["colecao_descricao"])
     print(f"    ok: {d['titulo']} ({d['versiculo']})")
 
     if not a.sem_midia:
         print("2/3 Gerando áudio e apresentação no NotebookLM (alguns minutos)…")
-        asyncio.run(gerar_midia_notebooklm(pasta, tema, d))
+        asyncio.run(gerar_midia_notebooklm(pasta, tema, d, dir_))
         print("    Claude montando a apresentação final (tema + texto + slides do NotebookLM)…")
         gerar_apresentacao_final(pasta, tema, d["texto_md"])
     print(f"3/3 Pasta pronta em {pasta}")
