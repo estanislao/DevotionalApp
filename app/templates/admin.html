@@ -78,9 +78,17 @@
   <h2 class="section-title">Já publicadas</h2>
   <div class="lista-anteriores">
     {% for d in devotionals %}
-    <a href="/d/{{ d['slug'] }}" class="item-anterior">
-      <span><span class="titulo">{{ d['titulo'] }}</span><br><span class="meta">{{ d['data'] }}{% if d['colecao_nome'] %} · {{ d['colecao_nome'] }}{% endif %}</span></span>
-    </a>
+    <div class="item-anterior item-admin">
+      <a href="/d/{{ d['slug'] }}" class="item-link"><span class="titulo">{{ d['titulo'] }}</span><br><span class="meta">{{ d['data'] }}{% if d['colecao_nome'] %} · {{ d['colecao_nome'] }}{% else %} · sem coleção{% endif %}</span></a>
+      <form method="post" action="/admin/devocional/{{ d['slug'] }}/colecao" class="mover">
+        <label for="mv-{{ loop.index }}" class="meta">Mover para</label>
+        <select id="mv-{{ loop.index }}" name="colecao_id" aria-label="Coleção de {{ d['titulo'] }}">
+          <option value="">Sem coleção</option>
+          {% for c in colecoes %}<option value="{{ c['id'] }}"{% if d.get('colecao_id') == c['id'] %} selected{% endif %}>{{ c['name'] }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn-secondary">Mover</button>
+      </form>
+    </div>
     {% else %}
     <p style="color:var(--text-soft); font-size:14px">Nenhuma devocional publicada ainda.</p>
     {% endfor %}

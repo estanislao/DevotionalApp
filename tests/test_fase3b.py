@@ -194,3 +194,43 @@ def test_licoes_viram_caixinhas_guardadas_por_pessoa(app_mod, client):
     assert "checked" in marcado
     assert client.post(f"/d/{slug}/praticar/licao", data={"indice": 1, "feita": "0"}).status_code == 204
     assert "checked" not in client.get(f"/d/{slug}/praticar").text.split('data-licao="1"')[1].split(">")[0]
+
+
+# ---------- Admin: mover devocional de coleção ----------
+def test_admin_move_devocional_entre_colecoes(app_mod, client):
+    import json
+    from app import content
+    entrar(client)
+    client.post("/admin/colecoes", data={"nome": "Série A"})
+    client.post("/admin/colecoes", data={"nome": "Série B"})
+    with app_mod.db.session() as conn:
+        ids = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM collections")}
+    slug = "2026-11-22-teste"
+    assert "Mover para" in client.get("/admin").text
+
+    r = client.post(f"/admin/devocional/{slug}/colecao", data={"colecao_id": str(ids["Série A"])})
+    assert r.headers["location"] == "/admin"
+    assert "Série A" in mensagem(client, r)
+    assert content.get_devotional(slug)["colecao_id"] == ids["Série A"]
+    assert len(content.list_by_collection(ids["Série A"])) == 1
+
+    client.post(f"/admin/devocional/{slug}/colecao", data={"colecao_id": str(ids["Série B"])})
+    assert content.list_by_collection(ids["Série A"]) == []
+    assert len(content.list_by_collection(ids["Série B"])) == 1
+
+    client.post(f"/admin/devocional/{slug}/colecao", data={"colecao_id": ""})   # volta a ser avulsa
+    assert content.get_devotional(slug)["colecao_id"] is None
+    assert "moveu devocional" in client.get("/admin/registro").text
+
+
+def test_mover_rejeita_colecao_inexistente_slug_ruim_e_nao_admin(app_mod, client):
+    from app import content
+    slug = "2026-11-22-teste"
+    assert client.post(f"/admin/devocional/{slug}/colecao", data={"colecao_id": ""}).status_code in (303, 401, 403)
+    assert content.get_devotional(slug)["colecao_id"] is None
+    entrar(client)
+    r = client.post(f"/admin/devocional/{slug}/colecao", data={"colecao_id": "999"})
+    assert "não existe" in mensagem(client, r)
+    assert content.get_devotional(slug)["colecao_id"] is None
+    assert client.post("/admin/devocional/nao-existe/colecao", data={"colecao_id": ""}).status_code == 404
+    assert client.post("/admin/devocional/..%2Fx/colecao", data={"colecao_id": ""}).status_code == 404

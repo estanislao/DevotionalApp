@@ -1,5 +1,6 @@
 """Lê as devocionais da pasta devocionais/<slug>/ (meta.json, texto.md, quiz.json, licoes.md)."""
 import json
+import os
 import re
 import shutil
 import threading
@@ -56,6 +57,23 @@ def count_by_collection() -> dict[int, int]:
         if cid is not None:
             contagem[cid] = contagem.get(cid, 0) + 1
     return contagem
+
+
+def mover_para_colecao(slug: str, colecao_id: int | None) -> bool:
+    """Troca a coleção de uma devocional (None = avulsa). Grava o meta.json por inteiro de uma vez,
+    para uma leitura simultânea nunca ver o arquivo pela metade."""
+    if not slug_valido(slug):
+        return False
+    meta_path = DEVOCIONAIS_DIR / slug / "meta.json"
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    meta["colecao_id"] = colecao_id
+    tmp = meta_path.with_name("meta.json.novo")
+    tmp.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, meta_path)
+    return True
 
 
 def get_devotional(slug: str) -> dict | None:

@@ -866,6 +866,30 @@ def admin_home(request: Request):
     })
 
 
+@app.post("/admin/devocional/{slug}/colecao")
+def admin_devocional_mover(request: Request, slug: str, colecao_id: str = Form("")):
+    admin = auth.require_admin(request)
+    devo = content.get_devotional(slug)
+    if not devo:
+        raise HTTPException(404, "Devocional não encontrada.")
+    destino: int | None = None
+    with db.session() as conn:
+        nome = "sem coleção"
+        if colecao_id.strip():
+            try:
+                destino = int(colecao_id)
+            except ValueError:
+                return redirecionar("/admin", "Coleção inválida.", "erro")
+            row = conn.execute("SELECT name FROM collections WHERE id=?", (destino,)).fetchone()
+            if not row:
+                return redirecionar("/admin", "Essa coleção não existe.", "erro")
+            nome = f"coleção '{row['name']}'"
+        if not content.mover_para_colecao(slug, destino):
+            return redirecionar("/admin", "Não foi possível mudar a coleção.", "erro")
+        registrar_acao(conn, admin, "moveu devocional", f"{devo.get('titulo', slug)} → {nome}")
+    return redirecionar("/admin", f"'{devo.get('titulo', slug)}' agora está em: {nome}.", "ok")
+
+
 def slugify(s: str) -> str:
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-zA-Z0-9]+", "-", s).strip("-").lower()
