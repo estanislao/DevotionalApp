@@ -1,0 +1,6 @@
+# Só para tools/gerar_devocional.py (não é usado pelo servidor).
+httpx>=0.27
+notebooklm-py>=0.6   # NÃO oficial: usa APIs não documentadas do Google, pode quebrar sem aviso
+reportlab>=4.0
+pypdfium2>=4.30
+pillow>=10.0
