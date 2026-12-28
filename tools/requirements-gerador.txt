@@ -6,3 +6,4 @@ pypdfium2>=4.30
 pillow>=10.0
 markdown>=3.7   # o gerador reaproveita app/content.py (validar_quiz)
 nh3>=0.2.18
+numpy>=1.26
