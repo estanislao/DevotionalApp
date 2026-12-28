@@ -360,3 +360,28 @@ def test_ajuda_abre_sem_login_e_o_inicio_tem_o_botao(app_mod, client):
     assert client.get("/static/video/como-funciona.mp4", headers={"Range": "bytes=0-99"}).status_code == 206
     entrar(client)
     assert 'href="/ajuda"' in client.get("/").text and 'aria-label="Como funciona"' in client.get("/").text
+
+
+# ---------- Início: ordem de "A seguir" e das coleções ----------
+def test_a_seguir_e_colecoes_seguem_a_publicacao_mais_recente(app_mod, client):
+    import json
+    from app import content
+    entrar(client)
+    for nome in ("Alfa vazia", "Beta antiga", "Zeta recente"):
+        client.post("/admin/colecoes", data={"nome": nome})
+    with app_mod.db.session() as conn:
+        ids = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM collections")}
+    for slug, data, col in (("2026-11-23-um", "2026-11-23", "Zeta recente"), ("2026-11-24-dois", "2026-11-24", "Zeta recente"),
+                            ("2026-11-25-tres", "2026-11-25", "Zeta recente"), ("2026-11-22-teste", "2026-11-22", "Beta antiga")):
+        pasta = content.DEVOCIONAIS_DIR / slug
+        pasta.mkdir(exist_ok=True)
+        (pasta / "meta.json").write_text(json.dumps({"titulo": "T " + slug, "data": data, "colecao_id": ids[col]}), encoding="utf-8")
+    # mesmo com a ordem manual invertida, "A seguir" continua por publicação
+    client.post(f"/admin/colecoes/{ids['Zeta recente']}/ordenar", data={"slug": "2026-11-23-um", "direcao": "subir"})
+    client.post(f"/admin/colecoes/{ids['Zeta recente']}/ordenar", data={"slug": "2026-11-23-um", "direcao": "subir"})
+
+    html = client.get("/").text
+    seguir = html[html.index("A seguir nesta coleção"):html.index('id="aba-colecoes"')]
+    assert seguir.index("T 2026-11-24-dois") < seguir.index("T 2026-11-23-um")
+    aba = html[html.index('id="aba-colecoes"'):html.index('id="aba-ultimas"')]
+    assert aba.index("Zeta recente") < aba.index("Beta antiga") < aba.index("Alfa vazia")

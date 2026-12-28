@@ -598,12 +598,9 @@ def home(request: Request):
         abertas = [d for d in devotionals if d["situacao"] != "concluida"]
         destaque = abertas[0] if abertas else (devotionals[0] if devotionals else None)
         todas_concluidas = bool(devotionals) and not abertas
-        a_seguir = []
-        if destaque and destaque.get("colecao_id") is not None:
-            ordem = {d["slug"]: i for i, d in enumerate(devs_da_colecao(conn, destaque["colecao_id"]))}
-            a_seguir = sorted((d for d in abertas if d["slug"] != destaque["slug"]
-                               and d.get("colecao_id") == destaque["colecao_id"]),
-                              key=lambda d: ordem.get(d["slug"], 0))[:3]
+        # "A seguir" segue a publicação (mais recente primeiro), que já é a ordem de `abertas`
+        a_seguir = [d for d in abertas[1:] if d.get("colecao_id") is not None
+                    and d.get("colecao_id") == destaque.get("colecao_id")][:3]
         ultimas = devotionals[:10]
         resumo = {}
         for d in devotionals:
@@ -617,6 +614,11 @@ def home(request: Request):
             pct = int(r["feitas"] / (r["total"] * total) * 100) if r["total"] else 0
             colecoes.append(dict(c, total=r["total"], concluidas=r["concluidas"], pct=pct,
                                  em_andamento=0 < r["feitas"] and r["concluidas"] < r["total"]))
+        # Primeiro a coleção com a publicação mais recente; as vazias ficam no fim
+        recencia = {}
+        for i, d in enumerate(devotionals):
+            recencia.setdefault(d.get("colecao_id"), i)
+        colecoes.sort(key=lambda c: recencia.get(c["id"], len(devotionals)))
         avulsas = sum(1 for d in devotionals if d.get("colecao_id") not in mapa)
 
         meu_progresso = destaque["feitas"] if destaque else 0
