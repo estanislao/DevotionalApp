@@ -88,6 +88,9 @@
         </select>
         <button type="submit" class="btn-secondary">Mover</button>
       </form>
+      <form method="post" action="/admin/devocional/{{ d['slug'] }}/excluir">
+        <button type="submit" class="btn-danger" data-confirm="Excluir a devocional {{ d['titulo'] }}? Os arquivos (texto, áudio, slides) e o progresso, as respostas do quiz e as anotações de todos sobre ela serão apagados. Não dá para desfazer.">Excluir devocional</button>
+      </form>
     </div>
     {% else %}
     <p style="color:var(--text-soft); font-size:14px">Nenhuma devocional publicada ainda.</p>

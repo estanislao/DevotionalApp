@@ -312,3 +312,41 @@ def test_ordenar_exige_admin_e_valida(app_mod, client):
 def _devs(app_mod, cid):
     with app_mod.db.session() as conn:
         return app_mod.devs_da_colecao(conn, cid)
+
+
+# ---------- Admin: excluir devocional ----------
+def test_excluir_devocional_apaga_arquivos_e_dados(app_mod, client):
+    from app import content
+    entrar(client)
+    slug = "2026-11-22-teste"
+    pasta = content.DEVOCIONAIS_DIR / slug
+    (pasta / "audio.m4a").write_bytes(b"x")
+    with app_mod.db.session() as conn:
+        mid = conn.execute("SELECT id FROM members LIMIT 1").fetchone()["id"]
+        conn.execute("INSERT INTO progress (member_id, devotional_slug, step, completed_at) VALUES (?,?,?,?)", (mid, slug, "quiz", "agora"))
+        conn.execute("INSERT INTO licoes_feitas (member_id, devotional_slug, indice) VALUES (?,?,0)", (mid, slug))
+        conn.execute("INSERT INTO colecao_ordem VALUES (1, ?, 0)", (slug,))
+    assert 'data-confirm="Excluir a devocional' in client.get("/admin").text
+
+    r = client.post(f"/admin/devocional/{slug}/excluir")
+    assert "excluída" in mensagem(client, r)
+    assert not pasta.exists()
+    assert [p.name for p in content.DEVOCIONAIS_DIR.iterdir()] == []        # nem pasta oculta sobrou
+    assert content.get_devotional(slug) is None
+    assert client.get(f"/d/{slug}").status_code == 404
+    with app_mod.db.session() as conn:
+        for t in ("progress", "licoes_feitas", "colecao_ordem"):
+            assert conn.execute(f"SELECT COUNT(*) FROM {t} WHERE devotional_slug=?", (slug,)).fetchone()[0] == 0
+    assert "excluiu devocional" in client.get("/admin/registro").text
+
+
+def test_excluir_devocional_exige_admin_e_slug_valido(app_mod, client):
+    from app import content
+    slug = "2026-11-22-teste"
+    anon = novo_cliente(app_mod)
+    assert anon.post(f"/admin/devocional/{slug}/excluir").status_code in (303, 401, 403)
+    assert (content.DEVOCIONAIS_DIR / slug).exists()
+    entrar(client)
+    assert client.post("/admin/devocional/nao-existe/excluir").status_code == 404
+    assert client.post("/admin/devocional/..%2F..%2Fetc/excluir").status_code == 404
+    assert (content.DEVOCIONAIS_DIR / slug).exists()

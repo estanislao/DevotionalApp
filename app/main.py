@@ -905,6 +905,32 @@ def admin_devocional_mover(request: Request, slug: str, colecao_id: str = Form("
     return redirecionar("/admin", f"'{devo.get('titulo', slug)}' agora está em: {nome}.", "ok")
 
 
+@app.post("/admin/devocional/{slug}/excluir")
+def admin_devocional_excluir(request: Request, slug: str):
+    """Apaga a devocional de vez: a pasta com todos os arquivos (texto, áudio, PDF, slides) e tudo o que a família
+    guardou nela (progresso, respostas do quiz, anotações, lições marcadas, posição na coleção)."""
+    admin = auth.require_admin(request)
+    devo = content.get_devotional(slug)
+    if not devo:
+        raise HTTPException(404, "Devocional não encontrada.")
+    pasta = (DEVOCIONAIS_DIR / slug).resolve()
+    if pasta.parent != DEVOCIONAIS_DIR.resolve():
+        raise HTTPException(404, "Devocional não encontrada.")
+    # Primeiro tira a pasta da vista (renomeia para um nome oculto) e só depois apaga: uma falha no meio
+    # nunca deixa a devocional aparecendo sem os arquivos.
+    oculta = pasta.with_name(f".excluindo-{secrets.token_hex(6)}")
+    try:
+        os.rename(pasta, oculta)
+    except OSError:
+        return redirecionar("/admin", "Não foi possível excluir os arquivos da devocional.", "erro")
+    with db.session() as conn:
+        for tabela in ("progress", "quiz_answers", "notes", "licoes_feitas", "colecao_ordem"):
+            conn.execute(f"DELETE FROM {tabela} WHERE devotional_slug=?", (slug,))
+        registrar_acao(conn, admin, "excluiu devocional", devo.get("titulo", slug))
+    shutil.rmtree(oculta, ignore_errors=True)
+    return redirecionar("/admin", f"Devocional '{devo.get('titulo', slug)}' excluída, com os arquivos.", "ok")
+
+
 def slugify(s: str) -> str:
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-zA-Z0-9]+", "-", s).strip("-").lower()
