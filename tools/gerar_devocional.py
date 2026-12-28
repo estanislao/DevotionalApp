@@ -73,7 +73,14 @@ Responda SOMENTE com um objeto JSON (sem texto fora dele, sem cercas de código)
     "Escolham uma situação desta semana em que vocês precisam pedir coragem a Jesus, e peçam isso em oração."
     "Terminem juntos, agradecendo a Jesus em oração por tudo o que Ele fez e continua fazendo por nós."
   A primeira é uma leitura bíblica e a última, uma oração.
-- "quiz": lista de 5 perguntas de múltipla escolha, cada uma {"id": "q1", "pergunta": str, "opcoes": [4 strings], "correta": string idêntica a uma das opcoes, "explicacao": str}.
+- "quiz": lista de 6 perguntas de múltipla escolha, cada uma {"id": "q1", "pergunta": str, "opcoes": [4 strings], "correta": string idêntica a uma das opcoes, "explicacao": str}.
+  O quiz deve ser DESAFIADOR, não uma checagem óbvia. Regras:
+    * Misture níveis: 2 de detalhe do texto bíblico (quem, o quê, a ordem dos fatos, uma palavra exata), 2 de interpretação (o que o episódio ensina, por que Jesus agiu assim) e 2 de aplicação à vida da família.
+    * As 3 opções erradas precisam ser plausíveis: confusões comuns, detalhes de outros episódios ou meias-verdades. Nada de opção absurda ou piada.
+    * Opções de tamanho parecido; a correta não pode ser a mais longa nem a mais detalhada.
+    * Varie a posição da correta (não a deixe sempre em primeiro ou em último).
+    * Não copie a frase do texto como resposta: reformule a pergunta para exigir ter entendido.
+    * A "explicacao" diz por que a certa está certa e por que a mais tentadora está errada.
 - "roteiro_audio": instruções (3 a 5 frases) para o podcast de dois apresentadores: público, tom, pontos a destacar.
 """
 
