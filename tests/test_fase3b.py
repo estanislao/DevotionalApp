@@ -350,3 +350,13 @@ def test_excluir_devocional_exige_admin_e_slug_valido(app_mod, client):
     assert client.post("/admin/devocional/nao-existe/excluir").status_code == 404
     assert client.post("/admin/devocional/..%2F..%2Fetc/excluir").status_code == 404
     assert (content.DEVOCIONAIS_DIR / slug).exists()
+
+
+# ---------- Ajuda: vídeo "Como funciona" ----------
+def test_ajuda_abre_sem_login_e_o_inicio_tem_o_botao(app_mod, client):
+    r = client.get("/ajuda")
+    assert r.status_code == 200 and "/static/video/como-funciona.mp4" in r.text and 'href="/login"' in r.text
+    assert 'href="/ajuda"' in client.get("/login").text
+    assert client.get("/static/video/como-funciona.mp4", headers={"Range": "bytes=0-99"}).status_code == 206
+    entrar(client)
+    assert 'href="/ajuda"' in client.get("/").text and 'aria-label="Como funciona"' in client.get("/").text

@@ -459,3 +459,7 @@ form.acoes > button { width: auto; flex: 0 0 auto; padding: 0 18px; }
 /* Ler: barra de quanto do texto já foi lido */
 .leitura-barra { height: 4px; border-radius: 2px; background: #EAE0C8; }
 .leitura-barra > div { height: 4px; width: 0; border-radius: 2px; background: var(--indigo); }
+
+/* Ajuda: vídeo "Como funciona" */
+.video-ajuda { width: 100%; max-width: 360px; aspect-ratio: 9 / 16; align-self: center; border-radius: 22px; background: #1B1C3A; box-shadow: 0 10px 30px rgba(30,30,80,.18); }
+.ajuda-passos { margin: 0; padding: 16px 18px 16px 36px; background: var(--card); border-radius: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; }

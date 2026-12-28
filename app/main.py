@@ -372,6 +372,12 @@ def pagina_cadastro(request: Request, convite: str = "", status: int = 200, erro
     return pagina(request, "cadastro.html", contexto, status)
 
 
+@app.get("/ajuda", response_class=HTMLResponse)
+def ajuda(request: Request):
+    """Vídeo "Como funciona". Aberto a quem ainda não entrou: o vídeo usa só dados de demonstração."""
+    return pagina(request, "ajuda.html", {"voltar": "/" if auth.current_member(request) else "/login"})
+
+
 @app.get("/cadastro", response_class=HTMLResponse)
 def cadastro_form(request: Request):
     if auth.current_member(request):
