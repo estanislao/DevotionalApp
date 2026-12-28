@@ -16,7 +16,7 @@ def test_login_com_erro_nao_poe_o_email_na_url_mas_preenche_o_campo(client):
 
 def test_cadastro_com_erro_nao_poe_nome_nem_email_na_url(client):
     r = cadastro(client, "Maria Silva", "maria@teste.com", senha="123")
-    assert r.headers["location"] == f"/cadastro?c={CONVITE}"
+    assert r.headers["location"] == "/cadastro"                       # nem o código viaja na URL
     pagina = client.get(r.headers["location"]).text
     assert "Maria Silva" in pagina and "maria@teste.com" in pagina and "pelo menos" in pagina
 

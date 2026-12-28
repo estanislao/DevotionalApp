@@ -359,17 +359,25 @@ def convite_valido(codigo: str) -> bool:
     return bool(CADASTRO_CODIGO) and hmac.compare_digest(codigo.encode("utf-8"), CADASTRO_CODIGO.encode("utf-8"))
 
 
-def pagina_cadastro(request: Request, aberto: bool, convite: str = "", status: int = 200):
-    return pagina(request, "cadastro.html", {"aberto": aberto, "convite": convite if aberto else "", "senha_min": auth.SENHA_MIN}, status)
+def pagina_cadastro(request: Request, convite: str = "", status: int = 200, erro: str | None = None,
+                    nome: str = "", email: str = ""):
+    """O formulário aparece para todos; o código de convite (o mesmo para todos, enviado por quem administra)
+    é digitado ali. Sem CADASTRO_CODIGO no .env as inscrições ficam fechadas."""
+    contexto = {"aberto": bool(CADASTRO_CODIGO), "senha_min": auth.SENHA_MIN}
+    for chave, valor in (("convite", convite), ("nome", nome), ("email", email)):
+        if valor:      # vazio fica de fora para o recado (campos devolvidos após um erro) poder preencher
+            contexto[chave] = valor
+    if erro:
+        contexto["erro_msg"] = erro
+    return pagina(request, "cadastro.html", contexto, status)
 
 
 @app.get("/cadastro", response_class=HTMLResponse)
 def cadastro_form(request: Request):
     if auth.current_member(request):
         return RedirectResponse("/")
-    codigo = request.query_params.get("c", "")
-    aberto = convite_valido(codigo)
-    return pagina_cadastro(request, aberto, codigo)
+    codigo = request.query_params.get("c", "")    # o link enviado já vem com o código preenchido
+    return pagina_cadastro(request, codigo if convite_valido(codigo) else "")
 
 
 @app.post("/cadastro")
@@ -379,14 +387,15 @@ def cadastro_submit(request: Request, nome: str = Form(...), email: str = Form(.
     if site.strip():   # campo isca, invisível para pessoas: só robôs preenchem. Finge sucesso e não cria nada.
         return redirecionar("/login", MSG_INSCRICAO, "ok")
     ip = ip_cliente(request)
-    if not convite_valido(convite):
-        auth.registrar_evento(f"convite:{ip}")   # quem chuta códigos é freado (a resposta é a mesma de sempre)
-        return pagina_cadastro(request, False, status=403)
+    convite = convite.strip()
     if auth.eventos_recentes(f"convite:{ip}", 3600) >= CONVITE_ERROS_POR_IP:
-        return pagina_cadastro(request, False, status=403)
+        return pagina_cadastro(request, "", 403, "Muitas tentativas de código. Tente de novo mais tarde.", nome, email)
+    if not convite_valido(convite):
+        auth.registrar_evento(f"convite:{ip}")   # quem chuta códigos é freado
+        return pagina_cadastro(request, "", 403, "Código de convite incorreto. Confira o código que você recebeu.", nome, email)
 
     def volta(msg: str):
-        return redirecionar(f"/cadastro?c={quote(convite)}", msg, nome=nome, email=email)
+        return redirecionar("/cadastro", msg, nome=nome, email=email, convite=convite)
 
     if len(nome) < 2:
         return volta("Digite seu nome.")

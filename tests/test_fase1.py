@@ -10,11 +10,12 @@ SLUG = "2026-11-22-teste"
 # ---------- M-01: cadastro por convite ----------
 def test_cadastro_fechado_sem_codigo_ou_com_codigo_errado(client):
     from app import db
-    assert "Inscrições por convite" in client.get("/cadastro").text
-    assert 'name="convite"' not in client.get("/cadastro").text
-    assert "Inscrições por convite" in client.get("/cadastro?c=errado").text
+    tela = client.get("/cadastro").text
+    assert 'name="convite"' in tela and f'value="{CONVITE}"' not in tela    # o campo aparece vazio: o código é digitado
+    assert f'value="{CONVITE}"' not in client.get("/cadastro?c=errado").text
     assert cadastro(client, convite="").status_code == 403
-    assert cadastro(client, convite="errado").status_code == 403
+    r = cadastro(client, convite="errado")
+    assert r.status_code == 403 and "Código de convite incorreto" in r.text and "ana@teste.com" in r.text
     with db.session() as c:
         assert c.execute("SELECT COUNT(*) FROM members WHERE email='ana@teste.com'").fetchone()[0] == 0
     aberto = client.get(f"/cadastro?c={CONVITE}").text
@@ -23,7 +24,7 @@ def test_cadastro_fechado_sem_codigo_ou_com_codigo_errado(client):
 
 def test_cadastro_fica_fechado_se_o_codigo_nao_estiver_configurado(app_mod, client, monkeypatch):
     monkeypatch.setattr(app_mod, "CADASTRO_CODIGO", "")
-    assert "Inscrições por convite" in client.get("/cadastro?c=").text
+    assert "Inscrições fechadas" in client.get("/cadastro?c=").text
     assert cadastro(client, convite="").status_code == 403
 
 
@@ -253,3 +254,11 @@ def test_custo_da_senha_errada_e_igual_com_hash_antigo_e_sem_conta(app_mod, clie
     client.post("/login", data={"email": "ninguem@teste.com", "senha": "errada-123"})
     sem_conta = sum(gastas)
     assert com_conta == sem_conta == auth._ITERACOES
+
+
+def test_cadastro_com_codigo_digitado_funciona(client):
+    r = cadastro(client, convite=f"  {CONVITE}  ")      # espaços sobrando não atrapalham
+    assert r.status_code == 303 and r.headers["location"] == "/login"
+    from app import db
+    with db.session() as c:
+        assert c.execute("SELECT status FROM members WHERE email='ana@teste.com'").fetchone()["status"] == "pendente"
