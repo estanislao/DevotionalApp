@@ -11,16 +11,6 @@
   {% if ok_msg %}<div class="explicacao"><span class="ok">{{ ok_msg }}</span></div>{% endif %}
   {% if erro_msg %}<p class="erro">{{ erro_msg }}</p>{% endif %}
 
-  <div class="cartao">
-    <span style="font-weight:700; font-size:15px">Link de convite</span>
-    {% if convite_link %}
-    <input readonly value="{{ convite_link }}" data-selecionar aria-label="Link de convite" style="height:44px; border:1px solid #C9CDE6; border-radius:12px; padding:0 12px; font-size:13px; background:#fff; color:var(--text); width:100%">
-    <span style="font-size:13px; color:var(--text-soft); line-height:1.45">Quem abrir este link pode pedir inscrição. Você ainda aprova cada pessoa abaixo. Para trocar o código, edite <code>CADASTRO_CODIGO</code> no servidor.</span>
-    {% else %}
-    <span style="font-size:13px; color:var(--text-soft); line-height:1.45"><strong>Cadastro fechado.</strong> Para abrir convites, defina <code>CADASTRO_CODIGO</code> no <code>.env</code> do servidor.</span>
-    {% endif %}
-  </div>
-
   <h2 class="section-title">Aguardando aprovação{% if pendentes %} ({{ pendentes | length }}){% endif %}</h2>
   {% for m in pendentes %}
   <div class="cartao">
@@ -40,26 +30,45 @@
   <p style="margin:0; color:var(--text-soft); font-size:14px">Nenhuma inscrição pendente.</p>
   {% endfor %}
 
-  <h2 class="section-title">Membros ativos ({{ ativos | length }})</h2>
-  {% for m in ativos %}
   <div class="cartao">
-    <div class="cartao-cabecalho">
-      <span class="familia-avatar" style="width:36px;height:36px;border-radius:18px">{{ m['name'][:1] }}</span>
-      <span style="display:flex; flex-direction:column; min-width:0">
-        <span style="font-weight:700; font-size:15px">{{ m['name'] }}{% if m['is_admin'] %} <span class="pill">Admin</span>{% endif %}</span>
-        <span style="font-size:13px; color:var(--text-soft); overflow:hidden; text-overflow:ellipsis">{{ m['email'] or 'sem e-mail (conta antiga)' }}</span>
-      </span>
+    <h2 class="section-title">Convite</h2>
+    {% if convite_link %}
+    <div class="convite-linha">
+      <span class="convite-codigo"><span class="meta">Código</span><strong>{{ convite_codigo }}</strong></span>
     </div>
-    <form method="post" action="/admin/membros/{{ m['id'] }}/senha" class="acoes">
-      <input name="senha" type="password" placeholder="nova senha (mín. {{ senha_min }})" minlength="{{ senha_min }}" required autocomplete="new-password" style="flex:1">
-      <button type="submit" class="btn-secondary">Redefinir</button>
-    </form>
-    {% if m['id'] != me['id'] %}
-    <form method="post" action="/admin/membros/{{ m['id'] }}/excluir" data-confirm="Excluir {{ m['name'] }} e todo o progresso dessa pessoa? Não dá para desfazer.">
-      <button type="submit" class="btn-danger" style="width:100%">Excluir membro</button>
-    </form>
+    <input id="convite-link" readonly value="{{ convite_link }}" data-selecionar aria-label="Link de convite" class="convite-link">
+    <button type="button" class="btn-secondary" data-copiar="#convite-link">Copiar link</button>
+    <span style="font-size:13px; color:var(--text-soft); line-height:1.45">Envie o link ou o código. Você ainda aprova cada pessoa antes de ela entrar.</span>
+    {% else %}
+    <span style="font-size:13px; color:var(--text-soft); line-height:1.45"><strong>Cadastro fechado.</strong> Para abrir convites, defina <code>CADASTRO_CODIGO</code> no <code>.env</code> do servidor.</span>
     {% endif %}
   </div>
+
+  <h2 class="section-title">Membros ativos ({{ ativos | length }})</h2>
+  <div class="lista-anteriores">
+  {% for m in ativos %}
+    <details class="membro">
+      <summary>
+        <span class="familia-avatar" style="width:36px;height:36px;border-radius:18px">{{ m['name'][:1] }}</span>
+        <span class="membro-dados">
+          <span class="membro-nome">{{ m['name'] }}{% if m['is_admin'] %} <span class="pill">Admin</span>{% endif %}</span>
+          <span class="membro-email">{{ m['email'] or 'sem e-mail (conta antiga)' }}</span>
+        </span>
+        <svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="membro-acoes">
+        <form method="post" action="/admin/membros/{{ m['id'] }}/senha" class="acoes">
+          <input name="senha" type="password" placeholder="Nova senha (mín. {{ senha_min }})" aria-label="Nova senha de {{ m['name'] }}" minlength="{{ senha_min }}" required autocomplete="new-password">
+          <button type="submit" class="btn-secondary">Redefinir</button>
+        </form>
+        {% if m['id'] != me['id'] %}
+        <form method="post" action="/admin/membros/{{ m['id'] }}/excluir" data-confirm="Excluir {{ m['name'] }} e todo o progresso dessa pessoa? Não dá para desfazer.">
+          <button type="submit" class="btn-danger" style="width:100%">Excluir membro</button>
+        </form>
+        {% endif %}
+      </div>
+    </details>
   {% endfor %}
+  </div>
 </div>
 {% endblock %}

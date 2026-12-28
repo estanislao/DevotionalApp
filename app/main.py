@@ -1100,7 +1100,7 @@ def admin_membros(request: Request):
     return pagina(request, "admin_membros.html", {
         "pendentes": pendentes, "ativos": ativos, "me": me,
         "convite_link": (f"{PUBLIC_URL or str(request.base_url).rstrip('/')}/cadastro?c={quote(CADASTRO_CODIGO)}" if CADASTRO_CODIGO else ""),
-        "senha_min": auth.SENHA_MIN,
+        "convite_codigo": CADASTRO_CODIGO, "senha_min": auth.SENHA_MIN,
     })
 
 

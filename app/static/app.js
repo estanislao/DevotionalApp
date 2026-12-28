@@ -4,6 +4,7 @@
  *   data-confirm="texto"  em <form> ou <button>: pede confirmação antes de enviar
  *   data-acao="..."       aba, fonte, slide-anterior, slide-proximo, ampliar, fechar-zoom, quiz-ir
  *   data-selecionar       seleciona o texto do campo ao tocar
+ *   data-copiar="#id"     copia o valor do campo indicado
  *   data-ao-terminar      em <audio>: formulário (seletor) a enviar quando o áudio acabar
  */
 (function () {
@@ -40,6 +41,18 @@
     if (botao && !window.confirm(botao.dataset.confirm)) e.preventDefault();
     const campo = e.target.closest('[data-selecionar]');
     if (campo) campo.select();
+  });
+
+  // ---------- Copiar o texto de um campo (link de convite) ----------
+  document.querySelectorAll('[data-copiar]').forEach((botao) => {
+    botao.addEventListener('click', async () => {
+      const campo = document.querySelector(botao.dataset.copiar), rotulo = botao.textContent;
+      try {
+        await navigator.clipboard.writeText(campo.value);
+        botao.textContent = 'Copiado';
+        setTimeout(() => { botao.textContent = rotulo; }, 2000);
+      } catch (e) { campo.select(); }   // sem acesso à área de transferência: deixa selecionado para copiar à mão
+    });
   });
 
   // ---------- Início: abas e pontinhos do mural ----------
