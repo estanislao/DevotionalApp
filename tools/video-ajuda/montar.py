@@ -52,7 +52,7 @@ quadro("05b", "ler", "Atividade 1", "Conteúdo", "Ao terminar, toque em Concluí
 quadro("06", "quiz", "Atividade 2", "Quiz", "A explicação aparece a cada resposta")
 quadro("07", "praticar", "Atividade 3", "Praticar", "Lições da semana e a sua anotação")
 quadro("08", "colecoes", "", "Coleções e Últimas", "As séries e as devocionais mais recentes")
-quadro("09", "inicio2", "", "Encorajamento", "Uma palavra para animar a família", recorte=(0, 792, 780, 2480))
+quadro("09", "inicio2", "", "Encorajamento", "Uma palavra para encorajar os demais membros", recorte=(0, 792, 780, 2480))
 quadro("10", "login", "", "Trilha de Fé", "Um passo de cada vez, juntos")
 ROTEIRO = [("01", [("01", 1)]), ("02", [("02", 1)]), ("03", [("03", 1)]), ("04", [("04", 1)]), ("05", [("05a", .62), ("05b", .38)]),
            ("06", [("06", 1)]), ("07", [("07", 1)]), ("08", [("08", 1)]), ("09", [("09", 1)]), ("10", [("10", 1)])]
